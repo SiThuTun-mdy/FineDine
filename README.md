@@ -421,9 +421,8 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ---
 
 <p align="center">
-  Built with ❤️ by the <strong>Team 06</strong>
   ·
-  <a href="https://qrdine-demo.vercel.app">Live Demo</a>
+  <a href="https://finedine-demo.vercel.app">Live Demo</a>
   ·
-  <a href="https://github.com/vibe-code-tours/team-06-app">GitHub</a>
+  <a href="https://github.com/SiThuTun-mdy/FineDine">GitHub</a>
 </p>

@@ -32,7 +32,7 @@ const demoRestaurants: DemoRestaurant[] = [
   },
   {
     name: "Trattoria Demo1 (Italian)",
-    password: "Team06demo",
+    password: "password",
     accounts: [
       { role: "restaurant_owner", label: "Owner", email: "restaurant_owner.demo1@demo.local" },
       { role: "manager", label: "Manager", email: "manager.demo1@demo.local" },
@@ -43,7 +43,7 @@ const demoRestaurants: DemoRestaurant[] = [
   },
   {
     name: "Sakura Sushi Demo2 (Japanese)",
-    password: "Team06demo",
+    password: "password",
     accounts: [
       { role: "restaurant_owner", label: "Owner", email: "restaurant_owner.demo2@demo.local" },
       { role: "manager", label: "Manager", email: "manager.demo2@demo.local" },
@@ -54,7 +54,7 @@ const demoRestaurants: DemoRestaurant[] = [
   },
   {
     name: "Sunrise Café Demo3 (Brunch)",
-    password: "Team06demo",
+    password: "password",
     accounts: [
       { role: "restaurant_owner", label: "Owner", email: "restaurant_owner.demo3@demo.local" },
       { role: "manager", label: "Manager", email: "manager.demo3@demo.local" },

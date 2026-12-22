@@ -81,3 +81,6 @@ playwright-report/
 blob-report/
 # Superpowers (SDD progress tracking)
 .superpowers/
+
+# Local credentials (never commit)
+Credential.txt

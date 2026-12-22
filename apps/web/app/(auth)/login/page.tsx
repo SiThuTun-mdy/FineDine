@@ -131,6 +131,10 @@ export default function LoginPage() {
           <Link href="/qa-manual" className="text-brand-orange hover:underline">
             Demo Guide &amp; accounts
           </Link>
+          <span className="text-gray-300 mx-2">·</span>
+          <Link href="/user-manual" className="text-brand-orange hover:underline">
+            User Manual
+          </Link>
         </p>
       </div>
     </div>

@@ -32,7 +32,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Public routes that don't require authentication
-  const publicRoutes = ['/login', '/auth', '/api/menu', '/qa-manual', '/order', '/api/public', '/api/orders'];
+  const publicRoutes = ['/login', '/auth', '/api/menu', '/qa-manual', '/user-manual', '/order', '/api/public', '/api/orders'];
   const isPublicRoute = publicRoutes.some((route) =>
     request.nextUrl.pathname.startsWith(route)
   );

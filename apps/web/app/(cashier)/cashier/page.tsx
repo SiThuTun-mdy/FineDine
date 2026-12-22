@@ -336,7 +336,7 @@ function CashierDashboardContent() {
               <CreditCard className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">Cashier Dashbord</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">Cashier Dashboard</h1>
               <p className="text-sm text-white/60 mt-0.5">
                 {orders.length} order{orders.length !== 1 ? "s" : ""} awaiting payment
               </p>

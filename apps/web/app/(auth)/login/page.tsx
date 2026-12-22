@@ -45,7 +45,7 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center mb-4">
             <Image
               src="/logo.png"
-              alt="QR Dine Logo"
+              alt="Fine Dine Logo"
               width={150}
               height={150}
               className="drop-shadow-[0_4px_24px_rgba(5,35,79,0.15)]"

@@ -1,4 +1,4 @@
-# QR Dine — User Guide
+# Fine Dine — User Guide
 
 <p align="center">
   <em>A complete QR-based restaurant ordering platform for customers, kitchen staff, waiters, cashiers, managers, owners, and super admins.</em>
@@ -23,7 +23,7 @@
 
 ## 1. Overview
 
-**QR Dine** is a cloud-based ordering system that lets restaurant customers scan a QR code at their table to browse the menu, place orders, and pay — all from their own phone. Staff members manage orders through role-specific dashboards that update in real time.
+**Fine Dine** is a cloud-based ordering system that lets restaurant customers scan a QR code at their table to browse the menu, place orders, and pay — all from their own phone. Staff members manage orders through role-specific dashboards that update in real time.
 
 ### 1.1 How It Works
 
@@ -446,7 +446,7 @@ The manager can view:
 ---
 
 <p align="center">
-  <strong>QR Dine</strong> — Restaurant QR Order System
+  <strong>Fine Dine</strong> — Restaurant QR Order System
   <br>
   Need help? Contact your restaurant manager or system administrator.
 </p>

@@ -5,7 +5,7 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'QR Dine',
+  title: 'Fine Dine',
   description: 'QR-based ordering platform for restaurants',
 };
 

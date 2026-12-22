@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="apps/web/public/logo.png" alt="QR Dine" width="400">
+  <img src="apps/web/public/logo.png" alt="Fine Dine" width="400">
 </div>
 
-<h1 align="center">QR Dine — Restaurant QR Order System</h1>
+<h1 align="center">Fine Dine — Restaurant QR Order System</h1>
 
 <p align="center">
   A complete QR-based ordering platform where customers scan a table QR code, browse the menu,
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://qrdine-demo.vercel.app">
+  <a href="https://finedine-one.vercel.app">
     <img src="https://img.shields.io/badge/Live_Demo-🔗-8B5CF6?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo">
   </a>
   <a href="#-getting-started">
@@ -392,7 +392,7 @@ npm run e2e
 | [`feature-spec.md`](feature-spec.md) | Complete feature specifications, API contracts, permission matrix, and Definition of Done |
 | [`monorepo-structure.md`](monorepo-structure.md) | Detailed directory layout and package boundaries |
 | [`docs/workflow.md`](docs/workflow.md) | Implementation workflow index and progress tracking |
-| [`docs/demo.md`](docs/demo.md) | Project demo slides used for the final presentation of QR Dine, including system overview, technology stack, live workflow, team contributions, and next steps. |
+| [`docs/demo.md`](docs/demo.md) | Project demo slides used for the final presentation of Fine Dine, including system overview, technology stack, live workflow, team contributions, and next steps. |
 | [`docs/tech-stack.md`](docs/tech-stack.md) | Technology decisions, schema reference, security model, and architecture |
 | [`docs/user-guide.md`](docs/user-guide.md) | User guide: role-based instructions for using the platform |
 | [`order.txt`](order.txt) | Condensed project requirements summary |
@@ -422,7 +422,7 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 <p align="center">
   ·
-  <a href="https://finedine-demo.vercel.app">Live Demo</a>
+  <a href="https://finedine-one.vercel.app">Live Demo</a>
   ·
   <a href="https://github.com/SiThuTun-mdy/FineDine">GitHub</a>
 </p>

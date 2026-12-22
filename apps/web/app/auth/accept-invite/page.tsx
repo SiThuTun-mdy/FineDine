@@ -441,13 +441,13 @@ export default function AcceptInvitePage() {
                     <div className="text-center mb-6">
                         <Image
                             src="/logo.png"
-                            alt="QR Dine"
+                            alt="Fine Dine"
                             width={120}
                             height={40}
                             className="mx-auto mb-2 h-10 w-auto"
                             priority
                         />
-                        <h1 className="text-2xl font-bold text-gray-900">Welcome to QR Dine!</h1>
+                        <h1 className="text-2xl font-bold text-gray-900">Welcome to Fine Dine!</h1>
                         <p className="text-gray-600 mt-2">You&apos;ve been invited to join as:</p>
                         <p className="text-lg font-semibold text-orange-600 mt-1">
                             📋 {ROLES[role] || role}

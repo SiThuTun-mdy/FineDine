@@ -176,7 +176,7 @@ style: |
   .trole-desc { font-size: 0.5rem; color: #e2e8f0; line-height: 1.25; }
 ---
 
-# <img src="../apps/web/public/icon.png" width="64" style="display:block; margin:0 auto 0.4rem" /> **QR Dine**
+# <img src="../apps/web/public/icon.png" width="64" style="display:block; margin:0 auto 0.4rem" /> **Fine Dine**
 
 <span class="subtitle">Restaurant QR Order System — dine-in only</span>
 
@@ -188,7 +188,7 @@ style: |
 
 <div>
 
-**QR Dine** — Web-based QR ordering for dine-in restaurants. Customers scan a table QR, browse the menu, order, and pay from their phone. Staff manage everything through role-based dashboards with real-time updates.
+**Fine Dine** — Web-based QR ordering for dine-in restaurants. Customers scan a table QR, browse the menu, order, and pay from their phone. Staff manage everything through role-based dashboards with real-time updates.
 
 </div>
 </div>
@@ -755,7 +755,7 @@ Restaurants run on **paper tickets, verbal orders, and disjoint POS systems**:
 
 # **Thank you**
 
-<span class="subtitle">**QR Dine** — Built with ❤️ by **Team 06**</span>
+<span class="subtitle">**Fine Dine** — Built with ❤️ by **Team 06**</span>
 
 
 > *"Dine-in, upgraded."*

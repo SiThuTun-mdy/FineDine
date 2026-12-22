@@ -1,5 +1,6 @@
 "use client";
 
+import InstallButton from "@/components/pwa/InstallButton";
 import { createClient } from "@/lib/supabase/client";
 import { LogOut, ChevronDown } from "lucide-react";
 import Image from "next/image";
@@ -109,6 +110,8 @@ export default function Header() {
 
         {/* Right: User Area */}
         <div className="flex items-center gap-3">
+          <InstallButton />
+
           {/* User Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <button

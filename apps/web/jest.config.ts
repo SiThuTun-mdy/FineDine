@@ -3,6 +3,10 @@ import type { Config } from 'jest'
 const config: Config = {
     preset: 'ts-jest',
     testEnvironment: 'node',
+    // The root tsconfig has no JSX or DOM settings, which component tests need
+    transform: {
+        '^.+\\.tsx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx', lib: ['ES2020', 'DOM'] } }],
+    },
     rootDir: '../..',
     testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx', '<rootDir>/apps/web/**/*.test.ts', '<rootDir>/apps/web/**/*.test.tsx'],
     moduleNameMapper: {

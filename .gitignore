@@ -84,3 +84,6 @@ blob-report/
 
 # Local credentials (never commit)
 Credential.txt
+
+# Vercel local link
+.vercel

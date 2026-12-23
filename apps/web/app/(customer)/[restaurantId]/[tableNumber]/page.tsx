@@ -57,6 +57,8 @@ export default function CustomerMenuPage() {
   const [tableOccupied, setTableOccupied] = useState(false);
   const [tableId, setTableId] = useState<string | null>(null);
   const supabase = createClient();
+  // Set by the order tracker's "Add more items" link while the bill is still open
+  const addingItems = orderPlaced && searchParams.get('add') === 'true';
 
   useEffect(() => {
     const fetchMenu = async () => {
@@ -219,8 +221,9 @@ export default function CustomerMenuPage() {
 
     setTableId(tableData.id);
 
-    // Call the create_order_with_session function
-    const { data, error } = await supabase.rpc('create_order_with_session', {
+    // Added items join the table's open bill; otherwise this starts a new one
+    const orderFunction = addingItems ? 'add_order_to_session' : 'create_order_with_session';
+    const { data, error } = await supabase.rpc(orderFunction, {
       p_restaurant_id: restaurantId,
       p_table_id: tableData.id,
       p_items: cart.map((item) => ({
@@ -270,7 +273,7 @@ export default function CustomerMenuPage() {
     );
   }
 
-  if (orderPlaced && tableId) {
+  if (orderPlaced && tableId && !addingItems) {
     return (
       <OrderTracker
         restaurantId={restaurantId}
@@ -343,6 +346,14 @@ export default function CustomerMenuPage() {
 
       {/* Menu */}
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
+        {addingItems && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-brand-orange/30 bg-brand-orange/5 px-4 py-3 text-sm">
+            <span>Adding items to your current bill</span>
+            <a href={`/${restaurantId}/${tableNumber}`} className="shrink-0 font-medium text-brand-orange hover:underline">
+              Back to order
+            </a>
+          </div>
+        )}
         {menuSections.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-32">
             <h2 className="text-lg font-bold text-brand-blue mb-3">{category.name}</h2>

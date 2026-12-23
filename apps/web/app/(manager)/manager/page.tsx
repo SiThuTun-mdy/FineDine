@@ -22,6 +22,7 @@ import {
   Receipt,
 } from 'lucide-react';
 import type { OrderDetail } from '@/lib/services/orderDetailService';
+import TopDishesCard from './TopDishesCard';
 
 interface Order {
   id: string;
@@ -55,6 +56,7 @@ export default function ManagerDashboard() {
     averageOrderValue: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -92,6 +94,8 @@ export default function ManagerDashboard() {
         .single();
 
       if (!profile?.restaurant_id) return;
+
+      setRestaurantId(profile.restaurant_id);
 
       // Fetch today's orders
       const today = new Date();
@@ -263,6 +267,10 @@ export default function ManagerDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {restaurantId && (
+          <TopDishesCard restaurantId={restaurantId} refreshKey={orders} />
+        )}
 
         {/* Orders List */}
         <Card>

@@ -273,6 +273,7 @@ The manager dashboard provides:
 - **Table status grid**: Complete view of all tables and their statuses.
 - **Staff overview**: Which staff members are currently on shift.
 - **Quick stats**: Today's order count, revenue, and table turnover.
+- **Top dishes**: The 10 most-ordered dishes this week (from Monday) and this month, by servings. Cancelled and refunded orders are not counted. Only managers see this list.
 
 ### 6.3 Operational Controls
 

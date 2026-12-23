@@ -176,3 +176,12 @@ export type UserInput = z.infer<typeof userSchema>;
 export type InviteStaffInput = z.infer<typeof inviteStaffSchema>;
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
 export type RateOrderInput = z.infer<typeof rateOrderSchema>;
+
+// ============================================================================
+// REPORT VALIDATORS
+// ============================================================================
+
+export const topDishesQuerySchema = z.object({
+  weekStart: z.string().datetime(),
+  monthStart: z.string().datetime(),
+});

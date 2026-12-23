@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
+import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 
 interface Order {
   id: string;
@@ -267,6 +268,8 @@ export default function ManagerDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {restaurantId && <TodaysSpecialsCard restaurantId={restaurantId} />}
 
         {restaurantId && (
           <TopDishesCard restaurantId={restaurantId} refreshKey={orders} />

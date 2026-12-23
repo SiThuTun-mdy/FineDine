@@ -84,6 +84,7 @@ export interface MenuItem {
   image_url: string | null;
   is_available: boolean;
   sort_order: number;
+  special_date?: string | null;
   created_at: string;
   updated_at: string;
 }

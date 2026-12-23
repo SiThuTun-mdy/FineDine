@@ -274,6 +274,7 @@ The manager dashboard provides:
 - **Staff overview**: Which staff members are currently on shift.
 - **Quick stats**: Today's order count, revenue, and table turnover.
 - **Top dishes**: The 10 most-ordered dishes this week (from Monday) and this month, by servings. Cancelled and refunded orders are not counted. Only managers see this list.
+- **Today's Special**: Mark dishes to feature today. Customers see them in a section at the top of the menu, and they drop off the next day. Restaurant owners can do the same under Menu Management.
 
 ### 6.3 Operational Controls
 

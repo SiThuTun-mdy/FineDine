@@ -1,0 +1,107 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import type { MenuItem } from '@restaurant-qr/shared'
+import { Star } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { toLocalDate } from '@/lib/todaysSpecials'
+
+interface TodaysSpecialsCardProps {
+    restaurantId: string
+}
+
+export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardProps) {
+    const [items, setItems] = useState<MenuItem[] | null>(null)
+    const [error, setError] = useState<string | null>(null)
+    const [savingId, setSavingId] = useState<string | null>(null)
+    const today = toLocalDate(new Date())
+
+    const loadItems = useCallback(async () => {
+        try {
+            const response = await fetch(`/api/menu-items?restaurant_id=${restaurantId}`)
+            if (!response.ok) throw new Error()
+
+            const { data } = (await response.json()) as { data: MenuItem[] }
+            setItems(data)
+        } catch {
+            setError('Failed to load the menu')
+        }
+    }, [restaurantId])
+
+    useEffect(() => {
+        loadItems()
+    }, [loadItems])
+
+    const toggleSpecial = async (item: MenuItem) => {
+        setSavingId(item.id)
+        setError(null)
+
+        try {
+            const response = await fetch(`/api/menu-items/${item.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ special_date: item.special_date === today ? null : today }),
+            })
+            if (!response.ok) throw new Error()
+
+            await loadItems()
+        } catch {
+            setError(`Failed to update ${item.name}`)
+        }
+
+        setSavingId(null)
+    }
+
+    const specialCount = items?.filter((item) => item.special_date === today).length ?? 0
+
+    return (
+        <Card className="mb-8">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-brand-blue">
+                    <Star aria-hidden="true" className="h-5 w-5 text-brand-orange" />
+                    Today&apos;s Special
+                    <span className="ml-auto text-sm font-normal text-gray-500">{specialCount} selected</span>
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                {error && (
+                    <p role="alert" className="mb-3 text-sm text-red-600">
+                        {error}
+                    </p>
+                )}
+                {!items ? (
+                    !error && <p className="text-sm text-gray-500">Loading...</p>
+                ) : items.length === 0 ? (
+                    <p className="text-sm text-gray-500">No menu items yet</p>
+                ) : (
+                    <ul className="max-h-80 divide-y overflow-y-auto">
+                        {items.map((item) => {
+                            const isSpecial = item.special_date === today
+                            return (
+                                <li key={item.id} className="flex items-center gap-3 py-2">
+                                    <span className="flex-1 font-medium">
+                                        {item.name}
+                                        {!item.is_available && (
+                                            <span className="ml-2 text-xs text-red-600">Unavailable</span>
+                                        )}
+                                    </span>
+                                    <Button
+                                        size="sm"
+                                        variant={isSpecial ? 'default' : 'outline'}
+                                        aria-pressed={isSpecial}
+                                        aria-label={`Today's special: ${item.name}`}
+                                        disabled={savingId !== null}
+                                        onClick={() => toggleSpecial(item)}
+                                    >
+                                        {isSpecial ? 'Special' : 'Add'}
+                                    </Button>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                )}
+            </CardContent>
+        </Card>
+    )
+}

@@ -13,6 +13,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import MenuManagementTab from './MenuManagementTab';
+import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import Image from 'next/image';
 import TableManagementTab from './TableManagementTab';
 import StaffManagementTab from './StaffManagementTab';
@@ -337,7 +338,12 @@ export default function OwnerDashboard() {
 
           {/* Menu Management */}
           <TabsContent value="menu">
-            {restaurantId && <MenuManagementTab restaurantId={restaurantId} />}
+            {restaurantId && (
+              <>
+                <TodaysSpecialsCard restaurantId={restaurantId} />
+                <MenuManagementTab restaurantId={restaurantId} />
+              </>
+            )}
           </TabsContent>
 
           {/* Table Management */}

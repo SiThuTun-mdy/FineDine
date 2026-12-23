@@ -134,6 +134,7 @@ export type Database = {
           price: number
           restaurant_id: string
           sort_order: number
+          special_date: string | null
           updated_at: string
         }
         Insert: {
@@ -147,6 +148,7 @@ export type Database = {
           price: number
           restaurant_id: string
           sort_order?: number
+          special_date?: string | null
           updated_at?: string
         }
         Update: {
@@ -160,6 +162,7 @@ export type Database = {
           price?: number
           restaurant_id?: string
           sort_order?: number
+          special_date?: string | null
           updated_at?: string
         }
         Relationships: [

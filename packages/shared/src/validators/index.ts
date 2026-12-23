@@ -36,6 +36,8 @@ export const menuItemSchema = z.object({
   sort_order: z.number().int().min(0).default(0),
 });
 
+export const specialDateSchema = z.string().date().nullable();
+
 // ============================================================================
 // ORDER VALIDATORS
 // ============================================================================

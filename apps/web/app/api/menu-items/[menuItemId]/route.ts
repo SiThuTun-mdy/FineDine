@@ -1,4 +1,5 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
+import { specialDateSchema } from '@restaurant-qr/shared'
 import { createClient } from '@/lib/supabase/server'
 import { deleteMenuItem } from '@/lib/services/menuService'
 
@@ -32,8 +33,8 @@ export async function PUT(
         return err('VALIDATION_ERROR', 'Invalid request body', 400)
     }
 
-    // Only allow is_available and image_url updates
-    const allowedFields = ['is_available', 'image_url'] as const
+    // Only allow is_available, image_url and special_date updates
+    const allowedFields = ['is_available', 'image_url', 'special_date'] as const
     const filtered: Record<string, unknown> = {}
     for (const key of allowedFields) {
         if (key in body) {
@@ -42,7 +43,11 @@ export async function PUT(
     }
 
     if (Object.keys(filtered).length === 0) {
-        return err('VALIDATION_ERROR', 'No valid fields to update (allowed: is_available, image_url)', 400)
+        return err('VALIDATION_ERROR', 'No valid fields to update (allowed: is_available, image_url, special_date)', 400)
+    }
+
+    if ('special_date' in filtered && !specialDateSchema.safeParse(filtered.special_date).success) {
+        return err('VALIDATION_ERROR', 'special_date must be a YYYY-MM-DD date or null', 400)
     }
 
     const { error } = await supabase

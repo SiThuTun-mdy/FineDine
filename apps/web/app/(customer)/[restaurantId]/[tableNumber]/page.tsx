@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { ShoppingCart, Plus, Minus, ChefHat, UtensilsCrossed } from 'lucide-react';
 import Image from 'next/image';
 import OrderTracker from './OrderTracker';
+import { toLocalDate, withTodaysSpecials } from '@/lib/todaysSpecials';
 
 interface MenuItem {
   id: string;
@@ -17,6 +18,7 @@ interface MenuItem {
   price: number;
   image_url: string | null;
   is_available: boolean;
+  special_date: string | null;
 }
 
 interface Category {
@@ -80,7 +82,8 @@ export default function CustomerMenuPage() {
               description,
               price,
               image_url,
-              is_available
+              is_available,
+              special_date
             )
           `)
           .eq('restaurant_id', restaurantId)
@@ -282,6 +285,8 @@ export default function CustomerMenuPage() {
     );
   }
 
+  const menuSections = withTodaysSpecials(categories, toLocalDate(new Date()));
+
   return (
     <div className="min-h-screen bg-gray-50 pb-32">
       {/* Header + category quick-jump */}
@@ -323,7 +328,7 @@ export default function CustomerMenuPage() {
         {/* Category quick-jump */}
         <div className="bg-gray-50/95 backdrop-blur border-b border-gray-100">
           <div className="max-w-4xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
-            {categories.map((category) => (
+            {menuSections.map((category) => (
               <a
                 key={category.id}
                 href={`#category-${category.id}`}
@@ -338,7 +343,7 @@ export default function CustomerMenuPage() {
 
       {/* Menu */}
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
-        {categories.map((category) => (
+        {menuSections.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-32">
             <h2 className="text-lg font-bold text-brand-blue mb-3">{category.name}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

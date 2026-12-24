@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, Plus, Minus, ChefHat, UtensilsCrossed } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, ChefHat, Receipt, UtensilsCrossed } from 'lucide-react';
 import Image from 'next/image';
 import OrderTracker from './OrderTracker';
 import { toLocalDate, withTodaysSpecials } from '@/lib/todaysSpecials';
@@ -52,9 +52,9 @@ export default function CustomerMenuPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [hasOpenBill, setHasOpenBill] = useState(false);
+  const [showTracker, setShowTracker] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [tableOccupied, setTableOccupied] = useState(false);
   const [tableId, setTableId] = useState<string | null>(null);
   const supabase = createClient();
 
@@ -110,31 +110,26 @@ export default function CustomerMenuPage() {
         if (tableData) {
           setTableId(tableData.id);
 
-          // Only restore tracking view when there's an ACTIVE session (order in progress).
-          // Ignore CLOSED/PAID/rated sessions — the customer journey for that order
-          // is complete and they should see the menu instead.
-          const { data: activeSession } = await supabase
-            .from('order_sessions')
+          // An OPEN bill means this table has orders in progress. A paid or
+          // released bill is finished, so the customer sees the menu instead.
+          const { data: openBill } = await supabase
+            .from('bills')
             .select('id')
             .eq('table_id', tableData.id)
-            .eq('status', 'ACTIVE')
-            .order('created_at', { ascending: false })
-            .limit(1)
+            .eq('status', 'OPEN')
             .maybeSingle();
 
-          if (activeSession) {
-            const { data: existingOrders } = await supabase
+          if (openBill) {
+            const { count } = await supabase
               .from('orders')
-              .select('id, status')
-              .eq('table_session_id', activeSession.id);
+              .select('id', { count: 'exact', head: true })
+              .eq('bill_id', openBill.id)
+              .neq('status', 'CANCELLED');
 
-            if (existingOrders && existingOrders.length > 0) {
-              // Only restore if there's at least one non-cancelled order.
-              // A session with only cancelled orders is considered finished.
-              const hasActiveOrders = existingOrders.some(o => o.status !== 'CANCELLED');
-              if (hasActiveOrders) {
-                setOrderPlaced(true);
-              }
+            if (count) {
+              setHasOpenBill(true);
+              // ?menu=1 is set by "Order more" on the confirmation page
+              setShowTracker(searchParams.get('menu') !== '1');
             }
           }
         }
@@ -146,8 +141,8 @@ export default function CustomerMenuPage() {
     fetchMenu();
   }, [restaurantId, supabase]);
 
-  // Stale ?orderPlaced=true in URL but no active session → clean the URL
-  const staleOrderParam = !loading && !orderPlaced && searchParams.get('orderPlaced') === 'true';
+  // Stale ?orderPlaced=true in URL but no open bill → clean the URL
+  const staleOrderParam = !loading && !hasOpenBill && searchParams.get('orderPlaced') === 'true';
   useEffect(() => {
     if (staleOrderParam) {
       router.replace(`/${restaurantId}/${tableNumber}`);
@@ -231,19 +226,10 @@ export default function CustomerMenuPage() {
     });
 
     if (error) {
-      if (error.message.includes('active session already exists')) {
-        setTableOccupied(true);
-        setErrorMessage(
-          'This table already has an order in progress. Please ask staff to bring your bill before placing a new order.'
-        );
-      } else {
-        setTableOccupied(false);
-        setErrorMessage(error.message);
-      }
+      setErrorMessage(error.message);
     } else {
       router.push(`/order/confirmation/${data}`);
       setCart([]);
-      setTableOccupied(false);
       setErrorMessage(null);
     }
 
@@ -270,17 +256,13 @@ export default function CustomerMenuPage() {
     );
   }
 
-  if (orderPlaced && tableId) {
+  if (showTracker && tableId) {
     return (
       <OrderTracker
         restaurantId={restaurantId}
         tableId={tableId}
         tableNumber={tableNumber}
-        onStartNewOrder={() => {
-          // Force a full page navigation to clear all React state and
-          // let the init check determine whether to show menu or tracker
-          window.location.href = `/${restaurantId}/${tableNumber}`;
-        }}
+        onOrderMore={() => setShowTracker(false)}
       />
     );
   }
@@ -343,6 +325,17 @@ export default function CustomerMenuPage() {
 
       {/* Menu */}
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
+        {hasOpenBill && (
+          <div className="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-brand-blue/20 bg-brand-blue/5 p-3">
+            <p className="text-sm text-brand-blue">
+              New orders are added to your table&apos;s current bill.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setShowTracker(true)}>
+              <Receipt className="h-4 w-4 mr-1.5" />
+              View orders &amp; bill
+            </Button>
+          </div>
+        )}
         {menuSections.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-32">
             <h2 className="text-lg font-bold text-brand-blue mb-3">{category.name}</h2>
@@ -455,11 +448,7 @@ export default function CustomerMenuPage() {
             </div>
             {errorMessage && (
               <div
-                className={`mb-3 p-3 text-sm rounded-md ${
-                  tableOccupied
-                    ? 'text-amber-800 bg-amber-50 border border-amber-200'
-                    : 'text-red-600 bg-red-50'
-                }`}
+                className="mb-3 p-3 text-sm rounded-md text-red-600 bg-red-50"
                 role="alert"
               >
                 {errorMessage}

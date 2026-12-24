@@ -36,24 +36,6 @@ describe('create_order_with_session()', () => {
     expect(Number(items![0].unit_price)).toBe(12.5);
   });
 
-  it('rejects a second order while a session is active for the same table', async () => {
-    const fixture = await seedTestData(serviceClient);
-    await serviceClient.rpc('create_order_with_session', {
-      p_restaurant_id: fixture.restaurantId,
-      p_table_id: fixture.tableId,
-      p_items: [{ menu_item_id: fixture.menuItemId, quantity: 1 }],
-    });
-
-    const { error } = await serviceClient.rpc('create_order_with_session', {
-      p_restaurant_id: fixture.restaurantId,
-      p_table_id: fixture.tableId,
-      p_items: [{ menu_item_id: fixture.menuItemId, quantity: 1 }],
-    });
-
-    expect(error).not.toBeNull();
-    expect(error!.message).toMatch(/active session already exists/);
-  });
-
   it('rejects an order containing an unavailable menu item', async () => {
     const fixture = await seedTestData(serviceClient);
     await serviceClient

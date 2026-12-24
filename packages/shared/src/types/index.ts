@@ -31,6 +31,8 @@ export type OrderPaymentStatus = 'UNPAID' | 'PAID' | 'REFUNDED';
 
 export type SessionStatus = 'ACTIVE' | 'CLOSED' | 'RELEASED';
 
+export type BillStatus = 'OPEN' | 'PAID' | 'VOID';
+
 export type PaymentMethod = 'CASH' | 'CARD' | 'DIGITAL_WALLET';
 
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
@@ -102,6 +104,15 @@ export interface Table {
   updated_at: string;
 }
 
+export interface Bill {
+  id: string;
+  restaurant_id: string;
+  table_id: string;
+  status: BillStatus;
+  created_at: string;
+  closed_at: string | null;
+}
+
 export interface OrderSession {
   id: string;
   restaurant_id: string;
@@ -116,6 +127,7 @@ export interface Order {
   id: string;
   restaurant_id: string;
   table_session_id: string | null;
+  bill_id: string | null;
   table_id: string;
   customer_name: string | null;
   status: OrderStatus;
@@ -138,6 +150,7 @@ export interface OrderItem {
 export interface Payment {
   id: string;
   order_id: string;
+  bill_id: string | null;
   restaurant_id: string;
   amount: number;
   tax_amount: number;

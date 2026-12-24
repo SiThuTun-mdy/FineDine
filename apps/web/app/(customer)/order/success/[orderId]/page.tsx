@@ -15,6 +15,7 @@ import {
     Star,
 } from 'lucide-react'
 import Link from 'next/link'
+import { calculateBill, chargeableOrders } from '@/lib/bill'
 
 interface OrderItem {
     id: string
@@ -32,6 +33,15 @@ interface OrderData {
     table: { id: string; table_number: number; name: string | null }
     restaurant: { name: string; tax_rate: number }
     order_items: OrderItem[]
+    bill: {
+        orders: {
+            id: string
+            status: string
+            payment_status: string
+            created_at: string
+            order_items: OrderItem[]
+        }[]
+    } | null
 }
 
 export default function PaymentSuccessPage() {
@@ -130,12 +140,11 @@ export default function PaymentSuccessPage() {
         )
     }
 
-    const subtotal = order.order_items.reduce(
-        (sum, item) => sum + item.unit_price * item.quantity,
-        0
+    // The payment covers every order on the bill, not only the one in the URL
+    const paidOrders = chargeableOrders(order.bill?.orders ?? [order]).sort((a, b) =>
+        a.created_at.localeCompare(b.created_at)
     )
-    const taxAmount = subtotal * order.restaurant.tax_rate
-    const total = subtotal + taxAmount
+    const { subtotal, tax: taxAmount, total } = calculateBill(paidOrders, order.restaurant.tax_rate)
 
     const tableName = order.table.name || `Table ${order.table.table_number}`
 
@@ -188,9 +197,9 @@ export default function PaymentSuccessPage() {
                 {/* Order Summary */}
                 <Card>
                     <CardContent className="py-4">
-                        <h3 className="font-semibold text-brand-blue mb-3">Order Summary</h3>
+                        <h3 className="font-semibold text-brand-blue mb-3">Bill Summary</h3>
                         <div className="space-y-2">
-                            {order.order_items.map((item) => (
+                            {paidOrders.flatMap((paidOrder) => paidOrder.order_items).map((item) => (
                                 <div key={item.id} className="flex justify-between text-sm">
                                     <span className="text-gray-700">
                                         {item.quantity}× {item.menu_item.name}

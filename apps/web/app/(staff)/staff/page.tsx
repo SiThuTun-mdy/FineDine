@@ -18,6 +18,7 @@ import {
   Circle,
   X,
 } from 'lucide-react';
+import { chargeableOrders, countUnservedOrders, groupByBill } from '@/lib/bill';
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling';
 
 interface Table {
@@ -30,6 +31,7 @@ interface Table {
 
 interface Order {
   id: string;
+  bill_id: string | null;
   status: string;
   payment_status: string;
   created_at: string;
@@ -108,6 +110,7 @@ export default function StaffDashboard() {
         .from('orders')
         .select(`
           id,
+          bill_id,
           status,
           payment_status,
           created_at,
@@ -196,9 +199,10 @@ export default function StaffDashboard() {
   const activeOrders = orders.filter(
     (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED'
   );
-  const waitingPayment = orders.filter(
-    (o) => o.status === 'READY' && o.payment_status === 'UNPAID'
-  );
+  // A bill is ready to pay once every order on it has been prepared
+  const waitingPayment = groupByBill(
+    chargeableOrders(orders).filter((o) => o.payment_status === 'UNPAID')
+  ).filter((bill) => countUnservedOrders(bill.orders) === 0);
   const completedOrders = orders.filter((o) => o.status === 'COMPLETED');
 
   const occupiedCount = tables.filter((t) => t.status === 'OCCUPIED').length;
@@ -398,12 +402,12 @@ export default function StaffDashboard() {
                 <Card>
                   <CardContent className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                     <CreditCard className="h-8 w-8 text-gray-300" />
-                    No orders waiting for payment
+                    No bills waiting for payment
                   </CardContent>
                 </Card>
               ) : (
-                waitingPayment.map((order) => (
-                  <Card key={order.id} className="overflow-hidden border-amber-200">
+                waitingPayment.map(({ billId, orders: billOrders }) => (
+                  <Card key={billId} className="overflow-hidden border-amber-200">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-3">
@@ -412,10 +416,10 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {order.table.table_number}
+                              Table {billOrders[0].table.table_number}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {billOrders.length} order{billOrders.length !== 1 ? 's' : ''} on this bill
                             </div>
                           </div>
                         </div>

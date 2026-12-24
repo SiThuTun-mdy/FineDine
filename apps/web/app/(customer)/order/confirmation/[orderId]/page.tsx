@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -37,6 +37,7 @@ interface OrderData {
 
 export default function OrderConfirmationPage() {
     const params = useParams()
+    const router = useRouter()
     const orderId = params.orderId as string
 
     const [order, setOrder] = useState<OrderData | null>(null)
@@ -104,7 +105,9 @@ export default function OrderConfirmationPage() {
                 restaurantId={order.restaurant_id}
                 tableId={order.table.id}
                 tableNumber={order.table.table_number.toString()}
-                onStartNewOrder={() => setShowTracker(false)}
+                onOrderMore={() =>
+                    router.push(`/${order.restaurant_id}/${order.table.table_number}?menu=1`)
+                }
                 showConfirmation={true}
                 orderId={orderId}
             />

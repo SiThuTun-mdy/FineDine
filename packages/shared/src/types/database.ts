@@ -39,6 +39,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      bills: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          id: string
+          restaurant_id: string
+          status: Database["public"]["Enums"]["bill_status"]
+          table_id: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          restaurant_id: string
+          status?: Database["public"]["Enums"]["bill_status"]
+          table_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          id?: string
+          restaurant_id?: string
+          status?: Database["public"]["Enums"]["bill_status"]
+          table_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bills_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bills_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           created_at: string
@@ -322,6 +364,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          bill_id: string | null
           created_at: string
           customer_name: string | null
           id: string
@@ -334,6 +377,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bill_id?: string | null
           created_at?: string
           customer_name?: string | null
           id?: string
@@ -346,6 +390,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bill_id?: string | null
           created_at?: string
           customer_name?: string | null
           id?: string
@@ -358,6 +403,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "bills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_restaurant_id_fkey"
             columns: ["restaurant_id"]
@@ -384,6 +436,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          bill_id: string | null
           created_at: string
           discount_amount: number
           id: string
@@ -400,6 +453,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          bill_id?: string | null
           created_at?: string
           discount_amount?: number
           id?: string
@@ -416,6 +470,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          bill_id?: string | null
           created_at?: string
           discount_amount?: number
           id?: string
@@ -431,6 +486,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "bills"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payments_order_id_fkey"
             columns: ["order_id"]
@@ -656,6 +718,7 @@ export type Database = {
       }
     }
     Enums: {
+      bill_status: "OPEN" | "PAID" | "VOID"
       order_payment_status: "UNPAID" | "PAID" | "REFUNDED"
       order_status:
         | "PENDING"
@@ -806,6 +869,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      bill_status: ["OPEN", "PAID", "VOID"],
       order_payment_status: ["UNPAID", "PAID", "REFUNDED"],
       order_status: [
         "PENDING",

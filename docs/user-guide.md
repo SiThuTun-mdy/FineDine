@@ -258,7 +258,7 @@ After payment, you can generate an itemized receipt that includes:
 
 ---
 
-**Adding more items:** after ordering, guests can tap **Add more items** on the order status screen. The new items reach the kitchen as a separate ticket and join the same bill. The table is freed once every order on it is paid. If the kitchen cancels the only unpaid order after the others were paid, a waiter frees the table with **Release**.
+**Adding more items:** after ordering, guests can tap **Add more items** on the order status screen. The new items reach the kitchen as a separate ticket and join the same bill. The table is freed once every order on it is paid. Until then, the bill shows what has been paid and what is left to pay. If the kitchen cancels the only unpaid order after the others were paid, a waiter frees the table with **Release**.
 
 ---
 

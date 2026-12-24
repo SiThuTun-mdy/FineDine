@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRealtimeWithPolling } from "@/hooks/useRealtimeWithPolling";
+import { calculateTableBill, payableOrders } from "@/lib/tableBill";
 import { createClient } from "@/lib/supabase/client";
 import {
   BellRing,
@@ -130,24 +131,14 @@ export default function OrderTracker({
 
   // Keep latest order ID ref updated for payment transition detection
   useEffect(() => {
-    if (orders.length > 0) {
-      latestOrderIdRef.current = orders[orders.length - 1].id;
+    const payable = payableOrders(orders);
+    if (payable.length > 0) {
+      latestOrderIdRef.current = payable[payable.length - 1].id;
     }
   }, [orders]);
 
-  const billSubtotal = orders.reduce(
-    (sum, order) =>
-      sum +
-      order.order_items.reduce(
-        (itemSum, item) => itemSum + item.unit_price * item.quantity,
-        0,
-      ),
-    0,
-  );
-  const billTax = billSubtotal * taxRate;
-  const billTotal = billSubtotal + billTax;
-  const allPaid =
-    orders.length > 0 && orders.every((o) => o.payment_status === "PAID");
+  const bill = calculateTableBill(orders, taxRate);
+  const { allPaid } = bill;
   const allCancelled =
     orders.length > 0 && orders.every((o) => o.status === "CANCELLED");
 
@@ -547,19 +538,31 @@ export default function OrderTracker({
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Subtotal</span>
-                  <span>${billSubtotal.toFixed(2)}</span>
+                  <span>${bill.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Tax ({(taxRate * 100).toFixed(1)}%)</span>
-                  <span>${billTax.toFixed(2)}</span>
+                  <span>${bill.tax.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-gray-400" />
                     <span>{allPaid ? "Bill paid" : "Bill total"}</span>
                   </div>
-                  <span>${billTotal.toFixed(2)}</span>
+                  <span>${bill.total.toFixed(2)}</span>
                 </div>
+                {bill.paid > 0 && !allPaid && (
+                  <>
+                    <div className="flex justify-between text-sm text-emerald-700">
+                      <span>Paid</span>
+                      <span>-${bill.paid.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold text-brand-blue">
+                      <span>Left to pay</span>
+                      <span>${bill.due.toFixed(2)}</span>
+                    </div>
+                  </>
+                )}
               </div>
               <div className="mt-3 flex justify-end">
                 <Badge
@@ -571,7 +574,7 @@ export default function OrderTracker({
                   ) : (
                     <Clock className="h-3 w-3" />
                   )}
-                  {allPaid ? "PAID" : "UNPAID"}
+                  {allPaid ? "PAID" : bill.paid > 0 ? "PARTLY PAID" : "UNPAID"}
                 </Badge>
               </div>
               {/* {allPaid && orders.length > 0 && (

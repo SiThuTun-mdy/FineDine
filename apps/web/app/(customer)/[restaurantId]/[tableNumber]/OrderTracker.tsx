@@ -12,7 +12,6 @@ import {
   Clock,
   Flame,
   PackageCheck,
-  Plus,
   Receipt,
   Star,
 } from "lucide-react";
@@ -529,16 +528,6 @@ export default function OrderTracker({
               </Card>
             );
           })
-        )}
-
-        {orders.length > 0 && !allPaid && !allCancelled && (
-          <a
-            href={`/${restaurantId}/${tableNumber}?add=true`}
-            className="flex w-full items-center justify-center gap-2 rounded-md bg-brand-orange px-4 py-3 font-medium text-white transition-colors hover:bg-brand-orange/90"
-          >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Add more items
-          </a>
         )}
 
         {orders.length > 0 && (

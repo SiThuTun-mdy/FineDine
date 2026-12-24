@@ -73,8 +73,12 @@ flagging it explicitly in your response first.
 - Table status: `AVAILABLE → OCCUPIED → WAITING_PAYMENT → AVAILABLE`, with `CLEANING` as a
   branch from `WAITING_PAYMENT`.
 - Session status: `ACTIVE → CLOSED` (on payment) or `ACTIVE → RELEASED` (manual staff action).
-- Only one `ACTIVE` session per table. New orders against a table with an active unpaid
-  session must be blocked, not queued.
+- Bill status: `OPEN → PAID` (on payment) or `OPEN → VOID` (table released).
+- Only one `OPEN` bill per table. The first order opens it and later orders join it. Each
+  order has its own `ACTIVE` session, so a table can have several.
+- Payment settles the whole bill, and only when every order on it is `READY`, `COMPLETED`
+  or `CANCELLED`. Cancelled orders are not charged.
+- Functions that touch a bill lock rows in this order: `tables`, `bills`, `orders`.
 
 ## Testing expectations
 

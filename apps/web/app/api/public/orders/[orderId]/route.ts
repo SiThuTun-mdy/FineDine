@@ -33,6 +33,20 @@ export async function GET(
                 quantity,
                 unit_price,
                 menu_item:menu_items(name)
+            ),
+            bill:bills!orders_bill_id_fkey(
+                orders!orders_bill_id_fkey(
+                    id,
+                    status,
+                    payment_status,
+                    created_at,
+                    order_items(
+                        id,
+                        quantity,
+                        unit_price,
+                        menu_item:menu_items(name)
+                    )
+                )
             )
         `)
         .eq('id', params.orderId)

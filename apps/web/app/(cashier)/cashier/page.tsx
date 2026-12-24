@@ -11,6 +11,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useRealtimeWithPolling } from "@/hooks/useRealtimeWithPolling";
+import {
+  calculateBill,
+  countUnservedOrders,
+  groupByBill,
+  hasServedOrder,
+} from "@/lib/bill";
 import { createClient } from "@/lib/supabase/client";
 import { CreditCard, DollarSign, Smartphone, Receipt, History } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -50,6 +56,7 @@ interface OrderItem {
 
 interface Order {
   id: string;
+  bill_id: string | null;
   status: string;
   payment_status: string;
   created_at: string;
@@ -61,11 +68,9 @@ interface Order {
   order_items: OrderItem[];
 }
 
-interface PaymentSummary {
-  subtotal: number;
-  tax: number;
-  discount: number;
-  total: number;
+interface Bill {
+  billId: string;
+  orders: Order[];
 }
 
 interface RecentPayment {
@@ -84,7 +89,7 @@ interface RefundTarget {
 
 function CashierDashboardContent() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [taxRate, setTaxRate] = useState<number | null>(null);
@@ -116,6 +121,7 @@ function CashierDashboardContent() {
       .select(
         `
         id,
+        bill_id,
         status,
         payment_status,
         created_at,
@@ -130,7 +136,7 @@ function CashierDashboardContent() {
       `,
       )
       .eq("restaurant_id", profile.restaurant_id)
-      .in("status", ["READY", "COMPLETED"])
+      .neq("status", "CANCELLED")
       .eq("payment_status", "UNPAID")
       .order("created_at", { ascending: true });
 
@@ -218,7 +224,7 @@ function CashierDashboardContent() {
     if (orderIdParam) {
       const match = orders.find((o) => o.id === orderIdParam);
       if (match) {
-        setSelectedOrder(match);
+        setSelectedBillId(match.bill_id ?? match.id);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,38 +242,31 @@ function CashierDashboardContent() {
     onChange: fetchRecentPayments,
   });
 
-  const calculateSummary = (order: Order): PaymentSummary => {
-    const subtotal = order.order_items.reduce(
-      (sum, item) => sum + item.unit_price * item.quantity,
-      0,
-    );
-    const tax = subtotal * (taxRate ?? 0);
-    const discount = Math.min(discountAmount, subtotal + tax);
-    const total = subtotal + tax - discount;
-
-    return {
-      subtotal,
-      tax,
-      discount,
-      total,
-    };
-  };
+  // Show a bill once any of its orders has been served
+  const bills: Bill[] = groupByBill(orders).filter((bill) =>
+    hasServedOrder(bill.orders),
+  );
+  const selectedBill =
+    bills.find((bill) => bill.billId === selectedBillId) ?? null;
+  const summary = selectedBill
+    ? calculateBill(selectedBill.orders, taxRate ?? 0, discountAmount)
+    : null;
+  const unservedCount = selectedBill
+    ? countUnservedOrders(selectedBill.orders)
+    : 0;
 
   const processPayment = async (
-    orderId: string,
     method: "CASH" | "CARD" | "DIGITAL_WALLET",
   ) => {
+    if (!selectedBill || !summary) return;
     setProcessing(true);
-    const order = orders.find((o) => o.id === orderId);
-    if (!order) return;
 
-    const summary = calculateSummary(order);
-
+    // Paying any order on a bill settles the whole bill
     const response = await fetch("/api/payments/process", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        order_id: orderId,
+        order_id: selectedBill.orders[0].id,
         amount: summary.total,
         tax_amount: summary.tax,
         discount_amount: summary.discount,
@@ -279,11 +278,14 @@ function CashierDashboardContent() {
       const { error } = await response.json();
       setErrorMessage(error?.message ?? "Failed to process payment");
       setProcessing(false);
+      // The bill may have changed, e.g. a new order was added
+      fetchOrders();
       return;
     }
 
-    setOrders(orders.filter((o) => o.id !== orderId));
-    setSelectedOrder(null);
+    const paidIds = new Set(selectedBill.orders.map((o) => o.id));
+    setOrders((current) => current.filter((o) => !paidIds.has(o.id)));
+    setSelectedBillId(null);
     setDiscountAmount(0);
     setErrorMessage(null);
     setProcessing(false);
@@ -338,7 +340,7 @@ function CashierDashboardContent() {
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-white">Cashier Dashboard</h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {orders.length} order{orders.length !== 1 ? "s" : ""} awaiting payment
+                {bills.length} bill{bills.length !== 1 ? "s" : ""} awaiting payment
               </p>
             </div>
           </div>
@@ -363,20 +365,25 @@ function CashierDashboardContent() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {orders.length === 0 ? (
+            {bills.length === 0 ? (
               <div className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                 <Receipt className="h-8 w-8 text-gray-300" />
-                No orders awaiting payment
+                No bills awaiting payment
               </div>
             ) : (
               <div className="space-y-3">
-                {orders.map((order) => {
-                  const summary = calculateSummary(order);
+                {bills.map((bill) => {
+                  const [firstOrder] = bill.orders;
+                  const itemCount = bill.orders.reduce(
+                    (sum, order) => sum + order.order_items.length,
+                    0,
+                  );
+                  const waiting = countUnservedOrders(bill.orders);
                   return (
                     <div
-                      key={order.id}
+                      key={bill.billId}
                       className="p-4 border rounded-lg cursor-pointer transition-colors hover:bg-brand-blue/5 hover:border-brand-blue/20"
-                      onClick={() => setSelectedOrder(order)}
+                      onClick={() => setSelectedBillId(bill.billId)}
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-3">
@@ -385,25 +392,37 @@ function CashierDashboardContent() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {order.table.table_number}
-                              {order.table.name && (
+                              Table {firstOrder.table.table_number}
+                              {firstOrder.table.name && (
                                 <span className="text-sm text-gray-500 ml-2">
-                                  ({order.table.name})
+                                  ({firstOrder.table.name})
                                 </span>
                               )}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {order.order_items.length} items •{" "}
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {bill.orders.length} order
+                              {bill.orders.length !== 1 ? "s" : ""} •{" "}
+                              {itemCount} items •{" "}
+                              {new Date(
+                                firstOrder.created_at,
+                              ).toLocaleTimeString()}
                             </div>
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="font-bold text-brand-blue">
-                            ${summary.total.toFixed(2)}
+                            $
+                            {calculateBill(
+                              bill.orders,
+                              taxRate,
+                            ).total.toFixed(2)}
                           </div>
-                          <Badge className={orderStatusColors[order.status]}>
-                            {order.status}
+                          <Badge
+                            className={
+                              orderStatusColors[waiting > 0 ? "PREPARING" : "READY"]
+                            }
+                          >
+                            {waiting > 0 ? `${waiting} NOT READY` : "READY"}
                           </Badge>
                         </div>
                       </div>
@@ -416,34 +435,48 @@ function CashierDashboardContent() {
         </Card>
 
         <Dialog
-          open={selectedOrder !== null}
+          open={selectedBill !== null}
           onOpenChange={(open) => {
             if (!open) {
-              setSelectedOrder(null);
+              setSelectedBillId(null);
               setDiscountAmount(0);
             }
           }}
         >
           <DialogContent>
-            {selectedOrder && (
+            {selectedBill && summary && (
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    Payment Summary — Table {selectedOrder.table.table_number}
+                    Payment Summary — Table{" "}
+                    {selectedBill.orders[0].table.table_number}
                   </DialogTitle>
                 </DialogHeader>
 
                 <div className="space-y-4">
                   <div className="pb-4 border-b">
-                    <div className="space-y-1 text-sm">
-                      {selectedOrder.order_items.map((item) => (
-                        <div key={item.id} className="flex justify-between">
-                          <span>
-                            {item.quantity}x {item.menu_item.name}
-                          </span>
-                          <span>
-                            ${(item.unit_price * item.quantity).toFixed(2)}
-                          </span>
+                    <div className="space-y-3 text-sm max-h-64 overflow-y-auto">
+                      {selectedBill.orders.map((order, idx) => (
+                        <div key={order.id} className="space-y-1">
+                          <div className="flex items-center justify-between text-gray-500">
+                            <span>
+                              Order {idx + 1} •{" "}
+                              {new Date(order.created_at).toLocaleTimeString()}
+                            </span>
+                            <Badge className={orderStatusColors[order.status]}>
+                              {order.status}
+                            </Badge>
+                          </div>
+                          {order.order_items.map((item) => (
+                            <div key={item.id} className="flex justify-between">
+                              <span>
+                                {item.quantity}x {item.menu_item.name}
+                              </span>
+                              <span>
+                                ${(item.unit_price * item.quantity).toFixed(2)}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       ))}
                     </div>
@@ -469,37 +502,57 @@ function CashierDashboardContent() {
                     <div className="flex justify-between text-sm">
                       <span>Subtotal</span>
                       <span>
-                        ${calculateSummary(selectedOrder).subtotal.toFixed(2)}
+                        ${summary.subtotal.toFixed(2)}
                       </span>
                     </div>
-                    {calculateSummary(selectedOrder).discount > 0 && (
+                    {summary.discount > 0 && (
                       <div className="flex justify-between text-sm text-green-700">
                         <span>Discount</span>
                         <span>
                           -$
-                          {calculateSummary(selectedOrder).discount.toFixed(2)}
+                          {summary.discount.toFixed(2)}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between text-sm">
                       <span>Tax ({((taxRate ?? 0) * 100).toFixed(1)}%)</span>
                       <span>
-                        ${calculateSummary(selectedOrder).tax.toFixed(2)}
+                        ${summary.tax.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex justify-between font-bold text-lg pt-2 border-t">
                       <span>Total</span>
                       <span className="text-brand-blue">
-                        ${calculateSummary(selectedOrder).total.toFixed(2)}
+                        ${summary.total.toFixed(2)}
                       </span>
                     </div>
                   </div>
 
+                  {unservedCount > 0 && (
+                    <p
+                      className="p-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md"
+                      role="status"
+                    >
+                      {unservedCount} order{unservedCount !== 1 ? "s" : ""} on
+                      this bill {unservedCount !== 1 ? "are" : "is"} not ready
+                      yet. Payment opens when every order is ready.
+                    </p>
+                  )}
+
+                  {errorMessage && (
+                    <p
+                      className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md"
+                      role="alert"
+                    >
+                      {errorMessage}
+                    </p>
+                  )}
+
                   <div className="space-y-2 pt-2">
                     <Button
                       className="w-full bg-brand-orange hover:bg-brand-orange/90"
-                      onClick={() => processPayment(selectedOrder.id, "CASH")}
-                      disabled={processing}
+                      onClick={() => processPayment("CASH")}
+                      disabled={processing || unservedCount > 0}
                     >
                       <DollarSign className="h-4 w-4 mr-2" />
                       Cash
@@ -507,8 +560,8 @@ function CashierDashboardContent() {
                     <Button
                       className="w-full"
                       variant="outline"
-                      onClick={() => processPayment(selectedOrder.id, "CARD")}
-                      disabled={processing}
+                      onClick={() => processPayment("CARD")}
+                      disabled={processing || unservedCount > 0}
                     >
                       <CreditCard className="h-4 w-4 mr-2" />
                       Card
@@ -516,10 +569,8 @@ function CashierDashboardContent() {
                     <Button
                       className="w-full"
                       variant="outline"
-                      onClick={() =>
-                        processPayment(selectedOrder.id, "DIGITAL_WALLET")
-                      }
-                      disabled={processing}
+                      onClick={() => processPayment("DIGITAL_WALLET")}
+                      disabled={processing || unservedCount > 0}
                     >
                       <Smartphone className="h-4 w-4 mr-2" />
                       Digital Wallet

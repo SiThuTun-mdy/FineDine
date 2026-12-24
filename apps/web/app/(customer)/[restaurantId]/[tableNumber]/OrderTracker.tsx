@@ -1,8 +1,10 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRealtimeWithPolling } from "@/hooks/useRealtimeWithPolling";
+import { calculateBill, chargeableOrders, isBillPaid } from "@/lib/bill";
 import { createClient } from "@/lib/supabase/client";
 import {
   BellRing,
@@ -12,6 +14,7 @@ import {
   Clock,
   Flame,
   PackageCheck,
+  Plus,
   Receipt,
   Star,
 } from "lucide-react";
@@ -38,7 +41,7 @@ interface OrderTrackerProps {
   restaurantId: string;
   tableId: string;
   tableNumber: string;
-  onStartNewOrder: () => void;
+  onOrderMore: () => void;
   showConfirmation?: boolean;
   orderId?: string;
 }
@@ -97,7 +100,7 @@ export default function OrderTracker({
   restaurantId,
   tableId,
   tableNumber,
-  onStartNewOrder,
+  onOrderMore,
   showConfirmation = false,
   orderId,
 }: OrderTrackerProps) {
@@ -111,6 +114,7 @@ export default function OrderTracker({
   const prevAllPaidRef = useRef<boolean | null>(null);
   const redirectFiredRef = useRef(false);
   const latestOrderIdRef = useRef<string | null>(null);
+  const billIdRef = useRef<string | null>(null);
 
   // Fetch restaurant tax rate
   useEffect(() => {
@@ -129,24 +133,15 @@ export default function OrderTracker({
 
   // Keep latest order ID ref updated for payment transition detection
   useEffect(() => {
-    if (orders.length > 0) {
-      latestOrderIdRef.current = orders[orders.length - 1].id;
+    // Cancelled orders cannot be rated, so skip them
+    const latest = chargeableOrders(orders).at(-1);
+    if (latest) {
+      latestOrderIdRef.current = latest.id;
     }
   }, [orders]);
 
-  const billSubtotal = orders.reduce(
-    (sum, order) =>
-      sum +
-      order.order_items.reduce(
-        (itemSum, item) => itemSum + item.unit_price * item.quantity,
-        0,
-      ),
-    0,
-  );
-  const billTax = billSubtotal * taxRate;
-  const billTotal = billSubtotal + billTax;
-  const allPaid =
-    orders.length > 0 && orders.every((o) => o.payment_status === "PAID");
+  const bill = calculateBill(orders, taxRate);
+  const allPaid = isBillPaid(orders);
   const allCancelled =
     orders.length > 0 && orders.every((o) => o.status === "CANCELLED");
 
@@ -207,55 +202,31 @@ export default function OrderTracker({
   }, [allCancelled, restaurantId, tableNumber]);
 
   const fetchActiveOrders = async () => {
-    // First try to find an active session
-    const { data: session } = await supabase
-      .from("order_sessions")
-      .select("id")
-      .eq("table_id", tableId)
-      .eq("status", "ACTIVE")
-      .maybeSingle();
+    // Follow one bill for as long as this view is open, so it still shows the
+    // paid result after the bill closes, and never a later party's bill.
+    if (!billIdRef.current) {
+      const { data: openBill } = await supabase
+        .from("bills")
+        .select("id")
+        .eq("table_id", tableId)
+        .eq("status", "OPEN")
+        .maybeSingle();
 
-    if (session) {
-      // Active session found - fetch orders from it
-      const { data } = await supabase
-        .from("orders")
-        .select(
-          `
-          id,
-          status,
-          payment_status,
-          created_at,
-          order_items(
-            id,
-            quantity,
-            unit_price,
-            special_instructions,
-            menu_item:menu_items(name)
-          )
-        `,
-        )
-        .eq("table_session_id", session.id)
-        .order("created_at", { ascending: true });
-
-      if (data) {
-        setOrders(data as unknown as TrackedOrder[]);
+      if (openBill) {
+        billIdRef.current = openBill.id;
+      } else {
+        const { data: recentBill } = await supabase
+          .from("bills")
+          .select("id")
+          .eq("table_id", tableId)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        billIdRef.current = recentBill?.id ?? null;
       }
-      setLoading(false);
-      return;
     }
 
-    // No active session - find the most recent session for this table (any status)
-    // With the RLS fix, CLOSED sessions are also visible, so this catches paid orders
-    const { data: recentSession } = await supabase
-      .from("order_sessions")
-      .select("id")
-      .eq("table_id", tableId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (recentSession) {
-      // Found recent session - fetch its orders (may include PAID orders)
+    if (billIdRef.current) {
       const { data } = await supabase
         .from("orders")
         .select(
@@ -273,7 +244,7 @@ export default function OrderTracker({
           )
         `,
         )
-        .eq("table_session_id", recentSession.id)
+        .eq("bill_id", billIdRef.current)
         .order("created_at", { ascending: true });
 
       if (data) {
@@ -427,7 +398,7 @@ export default function OrderTracker({
                       <StatusIcon className="h-4 w-4" />
                     </div>
                     <CardTitle className="text-base">
-                      Order placed{" "}
+                      Order {idx + 1} ·{" "}
                       {new Date(order.created_at).toLocaleTimeString()}
                     </CardTitle>
                   </div>
@@ -530,24 +501,35 @@ export default function OrderTracker({
           })
         )}
 
+        {!allPaid && !allCancelled && (
+          <Button
+            className="w-full bg-brand-orange hover:bg-brand-orange/90"
+            size="lg"
+            onClick={onOrderMore}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Order more
+          </Button>
+        )}
+
         {orders.length > 0 && (
           <Card className="animate-slide-up border-brand-blue/20">
             <CardContent className="py-4">
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Subtotal</span>
-                  <span>${billSubtotal.toFixed(2)}</span>
+                  <span>${bill.subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Tax ({(taxRate * 100).toFixed(1)}%)</span>
-                  <span>${billTax.toFixed(2)}</span>
+                  <span>${bill.tax.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-gray-400" />
                     <span>{allPaid ? "Bill paid" : "Bill total"}</span>
                   </div>
-                  <span>${billTotal.toFixed(2)}</span>
+                  <span>${bill.total.toFixed(2)}</span>
                 </div>
               </div>
               <div className="mt-3 flex justify-end">

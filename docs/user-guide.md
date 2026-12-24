@@ -87,7 +87,7 @@ Cashier processes payment → table released
 5. Confirm your items, quantities, and any special instructions.
 6. Tap **Place Order** to send it to the kitchen.
 
-> **Note**: Your order is linked to your table. Only one active session per table is allowed — if you have an unpaid bill, new orders will be blocked until it's settled.
+> **Want more?** Tap **Order more** on the tracking screen. Every order from your table goes on the same bill until it is paid, and each one is tracked separately.
 
 ### 2.4 Tracking Your Order
 
@@ -430,8 +430,8 @@ The manager can view:
 
 | Term | Definition |
 |------|------------|
-| **Active Session** | A table's current dining session. Only one active session per table at a time. |
-| **Bill** | A summary of ordered items, subtotal, tax, discounts, and total amount due. |
+| **Active Session** | An order in progress. Each order has its own session, so a table can have several. |
+| **Bill** | All orders from one table visit, with subtotal, tax, discounts, and total amount due. It closes when paid. |
 | **Category** | A grouping of menu items (e.g., Appetizers, Main Course, Desserts). |
 | **Menu Item** | An individual product available for order (name, description, price, image). |
 | **Order** | A set of one or more menu items placed by a customer at a table. |

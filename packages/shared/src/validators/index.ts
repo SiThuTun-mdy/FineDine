@@ -21,7 +21,7 @@ export const signupSchema = z.object({
 // ============================================================================
 
 export const categorySchema = z.object({
-  name: z.string().min(1, 'Category name is required'),
+  name: z.string().trim().min(1, 'Category name is required').max(50, 'Category name must be 50 characters or less'),
   sort_order: z.number().int().min(0).default(0),
   is_active: z.boolean().default(true),
 });
@@ -35,6 +35,16 @@ export const menuItemSchema = z.object({
   is_available: z.boolean().default(true),
   sort_order: z.number().int().min(0).default(0),
 });
+
+/** Menu item details an owner can edit after the item is created. */
+export const menuItemDetailsSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Item name is required').max(100, 'Item name must be 100 characters or less'),
+    description: z.string().trim().max(500, 'Description must be 500 characters or less'),
+    price: z.number().positive('Price must be positive').max(9999.99, 'Price must be $9999.99 or less'),
+    category_id: z.string().uuid('Invalid category ID'),
+  })
+  .partial();
 
 export const specialDateSchema = z.string().date().nullable();
 
@@ -170,6 +180,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type SignupInput = z.infer<typeof signupSchema>;
 export type CategoryInput = z.infer<typeof categorySchema>;
 export type MenuItemInput = z.infer<typeof menuItemSchema>;
+export type MenuItemDetailsInput = z.infer<typeof menuItemDetailsSchema>;
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export type ProcessPaymentInput = z.infer<typeof processPaymentSchema>;
 export type TableInput = z.infer<typeof tableSchema>;

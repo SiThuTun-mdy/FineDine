@@ -335,6 +335,8 @@ The manager can view:
 | **Download QR (batch)** | Tap **Download All** to export all table QR codes at once for printing. |
 | **Regenerate QR codes** | If QR codes are compromised, use **Regenerate All** to create new codes for all tables. |
 
+**Editing the menu:** on the Menu tab, select the pencil next to a category to rename it, or next to an item to change its name, description, price or category. A new price applies to orders placed from then on; earlier orders keep the price they were placed at.
+
 ### 7.4 Staff Management
 
 | Action | How To |

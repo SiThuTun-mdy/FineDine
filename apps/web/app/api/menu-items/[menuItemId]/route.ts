@@ -1,9 +1,17 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
-import { specialDateSchema } from '@restaurant-qr/shared'
+import { menuItemDetailsSchema, specialDateSchema } from '@restaurant-qr/shared'
 import { createClient } from '@/lib/supabase/server'
-import { deleteMenuItem } from '@/lib/services/menuService'
+import {
+    deleteMenuItem,
+    updateMenuItem,
+    CATEGORY_MISMATCH,
+    MENU_ITEM_NOT_FOUND,
+} from '@/lib/services/menuService'
 
 const ALLOWED_ROLES = ['restaurant_owner', 'manager', 'super_admin']
+const DETAIL_ROLES = ['restaurant_owner', 'super_admin']
+const DETAIL_FIELDS = ['name', 'description', 'price', 'category_id'] as const
+const STATUS_FIELDS = ['is_available', 'image_url', 'special_date'] as const
 
 export async function PUT(
     request: Request,
@@ -33,33 +41,43 @@ export async function PUT(
         return err('VALIDATION_ERROR', 'Invalid request body', 400)
     }
 
-    // Only allow is_available, image_url and special_date updates
-    const allowedFields = ['is_available', 'image_url', 'special_date'] as const
     const filtered: Record<string, unknown> = {}
-    for (const key of allowedFields) {
+    for (const key of [...STATUS_FIELDS, ...DETAIL_FIELDS]) {
         if (key in body) {
             filtered[key] = body[key]
         }
     }
 
     if (Object.keys(filtered).length === 0) {
-        return err('VALIDATION_ERROR', 'No valid fields to update (allowed: is_available, image_url, special_date)', 400)
+        const allowed = [...STATUS_FIELDS, ...DETAIL_FIELDS].join(', ')
+        return err('VALIDATION_ERROR', `No valid fields to update (allowed: ${allowed})`, 400)
+    }
+
+    const editsDetails = DETAIL_FIELDS.some((key) => key in filtered)
+
+    if (editsDetails && !DETAIL_ROLES.includes(profile.role)) {
+        return err('FORBIDDEN', 'Only the restaurant owner can edit item details', 403)
     }
 
     if ('special_date' in filtered && !specialDateSchema.safeParse(filtered.special_date).success) {
         return err('VALIDATION_ERROR', 'special_date must be a YYYY-MM-DD date or null', 400)
     }
 
-    const { error } = await supabase
-        .from('menu_items')
-        .update(filtered)
-        .eq('id', params.menuItemId)
+    const details = menuItemDetailsSchema.safeParse(filtered)
 
-    if (error) {
-        return err('INTERNAL_ERROR', error.message, 500)
+    if (!details.success) {
+        return err('VALIDATION_ERROR', 'Invalid input', 400, details.error.flatten())
     }
 
-    return ok({ success: true }, 200)
+    const result = await updateMenuItem(supabase, params.menuItemId, { ...filtered, ...details.data })
+
+    if ('error' in result) {
+        if (result.error === MENU_ITEM_NOT_FOUND) return err('NOT_FOUND', result.error, 404)
+        if (result.error === CATEGORY_MISMATCH) return err('VALIDATION_ERROR', result.error, 400)
+        return err('INTERNAL_ERROR', result.error, 500)
+    }
+
+    return ok(result, 200)
 }
 
 export async function DELETE(

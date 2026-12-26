@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { Category, MenuItem } from '@restaurant-qr/shared'
+import type { Category, MenuItem, MenuItemDetailsInput } from '@restaurant-qr/shared'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Loader2, X, Plus, UtensilsCrossed, Tag, ImagePlus, ChevronDown } from 'lucide-react'
+import { Trash2, Loader2, X, Plus, UtensilsCrossed, Tag, ImagePlus, ChevronDown, Pencil } from 'lucide-react'
 import Image from 'next/image'
+import EditCategoryForm from './EditCategoryForm'
+import EditMenuItemForm from './EditMenuItemForm'
 
 interface Props {
     restaurantId: string
@@ -30,6 +32,8 @@ export default function MenuManagementTab({ restaurantId }: Props) {
     const [deletingItemId, setDeletingItemId] = useState<string | null>(null)
     const [deleteModalOpen, setDeleteModalOpen] = useState(false)
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null)
+    const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null)
+    const [editingItemId, setEditingItemId] = useState<string | null>(null)
 
     const fetchMenu = async () => {
         const [catRes, itemRes] = await Promise.all([
@@ -83,6 +87,38 @@ export default function MenuManagementTab({ restaurantId }: Props) {
     const showItemSuccess = (message: string) => {
         setItemSuccess(message)
         setTimeout(() => setItemSuccess(null), 5000)
+    }
+
+    /** Saves an edit and returns the error message to show, if any. */
+    const saveChanges = async (url: string, changes: object): Promise<string | null> => {
+        const res = await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(changes),
+        })
+
+        if (!res.ok) return parseError(res)
+
+        await fetchMenu()
+        return null
+    }
+
+    const handleEditCategory = async (categoryId: string, name: string) => {
+        const failure = await saveChanges(`/api/categories/${categoryId}`, { name })
+        if (!failure) {
+            setEditingCategoryId(null)
+            showCategorySuccess('Category updated successfully')
+        }
+        return failure
+    }
+
+    const handleEditItem = async (itemId: string, details: MenuItemDetailsInput) => {
+        const failure = await saveChanges(`/api/menu-items/${itemId}`, details)
+        if (!failure) {
+            setEditingItemId(null)
+            showItemSuccess('Menu item updated successfully')
+        }
+        return failure
     }
 
     const handleAddCategory = async () => {
@@ -374,7 +410,17 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                     </div>
 
                     <div className="space-y-2 max-h-48 overflow-y-auto">
-                        {categories.map((cat) => (
+                        {categories.map((cat) =>
+                            editingCategoryId === cat.id ? (
+                                <div key={cat.id} className="p-3 bg-gray-50 rounded-xl">
+                                    <EditCategoryForm
+                                        initialName={cat.name}
+                                        otherNames={categories.filter((c) => c.id !== cat.id).map((c) => c.name)}
+                                        onSave={(name) => handleEditCategory(cat.id, name)}
+                                        onCancel={() => setEditingCategoryId(null)}
+                                    />
+                                </div>
+                            ) : (
                             <div
                                 key={cat.id}
                                 className="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
@@ -383,6 +429,14 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     <div className="h-2 w-2 rounded-full bg-brand-orange" />
                                     <span className="text-sm font-medium text-gray-700">{cat.name}</span>
                                 </div>
+                                <div className="flex items-center gap-1">
+                                <button
+                                    onClick={() => setEditingCategoryId(cat.id)}
+                                    aria-label={`Edit category ${cat.name}`}
+                                    className="text-gray-400 hover:text-brand-blue transition-all p-1 rounded-lg hover:bg-brand-blue/5"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </button>
                                 <button
                                     onClick={() => openDeleteModal(cat)}
                                     disabled={deletingCategoryId === cat.id}
@@ -394,8 +448,10 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                         <Trash2 className="h-4 w-4" />
                                     )}
                                 </button>
+                                </div>
                             </div>
-                        ))}
+                            )
+                        )}
                         {categories.length === 0 && (
                             <p className="text-sm text-gray-400 text-center py-4">No categories yet</p>
                         )}
@@ -486,7 +542,17 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                     </div>
 
                     <div className="space-y-3 max-h-96 overflow-y-auto">
-                        {items.map((item) => (
+                        {items.map((item) =>
+                            editingItemId === item.id ? (
+                                <div key={item.id} className="p-3 bg-gray-50 rounded-xl">
+                                    <EditMenuItemForm
+                                        item={item}
+                                        categories={categories}
+                                        onSave={(details) => handleEditItem(item.id, details)}
+                                        onCancel={() => setEditingItemId(null)}
+                                    />
+                                </div>
+                            ) : (
                             <div
                                 key={item.id}
                                 className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
@@ -519,6 +585,13 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     >
                                         {item.is_available ? 'Available' : 'Unavailable'}
                                     </button>
+                                    <button
+                                        onClick={() => setEditingItemId(item.id)}
+                                        aria-label={`Edit ${item.name}`}
+                                        className="text-gray-400 hover:text-brand-blue transition-colors p-1.5 rounded-lg hover:bg-brand-blue/5"
+                                    >
+                                        <Pencil className="h-4 w-4" />
+                                    </button>
                                     <label className="inline-flex">
                                         <input
                                             type="file"
@@ -548,7 +621,8 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     </button>
                                 </div>
                             </div>
-                        ))}
+                            )
+                        )}
                         {items.length === 0 && (
                             <p className="text-sm text-gray-400 text-center py-4">No menu items yet</p>
                         )}

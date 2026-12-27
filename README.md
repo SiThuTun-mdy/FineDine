@@ -300,7 +300,7 @@ team-06-app/
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd team-06-app
+cd FineDine
 
 # Install dependencies
 npm install

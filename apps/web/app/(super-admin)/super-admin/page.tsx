@@ -10,6 +10,7 @@ import InviteOwnerDialog from './InviteOwnerDialog';
 import type { Restaurant } from '@restaurant-qr/shared';
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 
 interface UserCount {
   total: number;
@@ -158,7 +159,12 @@ export default function SuperAdminDashboard() {
                 <CardTitle>{tr('restaurants')}</CardTitle>
                 <CardDescription>{tr('manageRestaurants')}</CardDescription>
               </div>
-              <Button onClick={() => setDialogState({ mode: 'create' })}>{tr('addRestaurant')}</Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/super-admin/onboard" className="text-sm font-medium underline">
+                  {tr('uploadRestaurantFile')}
+                </Link>
+                <Button onClick={() => setDialogState({ mode: 'create' })}>{tr('addRestaurant')}</Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
@@ -180,7 +186,7 @@ export default function SuperAdminDashboard() {
                       type="button"
                       role="switch"
                       aria-checked={restaurant.is_active}
-                      disabled={togglingId === restaurant.id}
+                      disabled={togglingId === restaurant.id || restaurant.activated_at === null}
                       onClick={() => handleToggleActive(restaurant)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 ${
                         restaurant.is_active ? 'bg-green-500' : 'bg-gray-300'
@@ -193,7 +199,11 @@ export default function SuperAdminDashboard() {
                       />
                     </button>
                     <span className="text-sm text-muted-foreground w-16">
-                      {restaurant.is_active ? tr('activeState') : tr('inactiveState')}
+                      {restaurant.activated_at === null
+                        ? tr('waitingForOwner')
+                        : restaurant.is_active
+                          ? tr('activeState')
+                          : tr('inactiveState')}
                     </span>
                     <Button
                       variant="outline"

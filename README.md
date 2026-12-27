@@ -98,6 +98,7 @@
 | **QR Code Management** | Generate, download, and regenerate QR codes per table or batch |
 | **Business Settings** | Operating name, email, tax rates, restaurant branding, and more |
 | **Multi-Restaurant** | Super Admin can manage all restaurants from a single dashboard |
+| **Excel Onboarding** | Super Admin creates or updates a restaurant, menu, tables and staff from one workbook ([template](apps/web/public/templates/restaurant-onboarding-template.xlsx), [tea shop example](docs/samples/burmese-tea-shop-onboarding.xlsx)) |
 
 ### 🔒 Security & Permissions
 

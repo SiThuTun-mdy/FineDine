@@ -22,6 +22,8 @@ export interface Preview {
     warnings: OnboardingIssue[]
     changes: OnboardingChange[]
     counts: Record<string, number>
+    /** Picture names to upload before confirming. */
+    pictures: { logo: string | null; menu: string[] }
 }
 
 /** Where each selected image was uploaded to, by the file name the workbook uses. */
@@ -94,7 +96,8 @@ export async function previewImport(adminClient: SupabaseClient, request: Import
     const base = { mode: request.restaurantId ? ('update' as const) : ('create' as const) }
 
     if ('issues' in result) {
-        return { ...base, restaurantId: '', sha256: '', errors: result.issues, warnings: [], changes: [], counts: {} }
+        const pictures = { logo: null, menu: [] }
+        return { ...base, restaurantId: '', sha256: '', errors: result.issues, warnings: [], changes: [], counts: {}, pictures }
     }
 
     const { plan, sha256 } = result
@@ -106,6 +109,10 @@ export async function previewImport(adminClient: SupabaseClient, request: Import
         warnings: plan.warnings,
         changes: plan.changes,
         counts: plan.payload.counts,
+        pictures: {
+            logo: plan.payload.restaurant.logo_file,
+            menu: plan.payload.items.map((i) => i.image_file).filter((name): name is string => !!name),
+        },
     }
 }
 

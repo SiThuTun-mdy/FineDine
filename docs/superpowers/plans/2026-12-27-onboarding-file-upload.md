@@ -1,6 +1,18 @@
 # Plan: create and update restaurants from an Excel file
 
-Status: proposal, nothing implemented. Based on `development` at `a8def2d`.
+Status: implemented on `feature/onboarding-file-upload`, not merged or deployed. The permission
+hardening in section 2 is included in the branch.
+
+Differences from the proposal below:
+
+- The blank template has no example rows; its `Instructions` sheet explains each column. So
+  `example.com` addresses are accepted, and the tea shop example uses them.
+- Validation rules live in `apps/web/lib/onboarding/`, with the sheet layout and limits in
+  `packages/shared`.
+- Invitations go through Supabase's built-in email behind an `InvitationMailer` interface.
+- A formula is refused when the workbook holds its result, as Excel saves it. A formula with no saved
+  result reads as an empty cell.
+- Pictures from a failed import are removed. Those left by closing the page during an upload are not.
 
 ## 1. Goal
 

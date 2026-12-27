@@ -4,6 +4,18 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 
 ## Unreleased
 
+### Added
+
+- Super admins can create or update a restaurant from one Excel workbook: details, categories, menu
+  with Burmese names, tables, staff invitations and pictures. There is a preview before anything is
+  saved, and a restaurant's current data can be downloaded, edited and uploaded again.
+- A blank template and a Burmese tea shop example.
+- A restaurant created by upload stays offline until its owner accepts the invitation.
+
+### Fixed
+
+- Staff management now finds people beyond the first 50 accounts.
+
 ### Security
 
 - Hardened role permissions. A user's role and restaurant are now assigned only by the server, from
@@ -23,7 +35,11 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 
 ### Deploying this change
 
-1. Apply migration `20261227000001_harden_role_permissions.sql`, then deploy the app straight
-   after. Invitation acceptance needs both.
+1. Apply migrations `20261227000001_harden_role_permissions.sql` and
+   `20261227000002_restaurant_import.sql`, then deploy the app straight after. Invitation
+   acceptance needs both.
 2. Review existing accounts and their roles, and remove any that should not have one.
-3. In Supabase, turn off "Allow new users to sign up" if the app does not need it.
+3. Set up an email service. Supabase's built-in email has a very low sending limit, not enough to
+   invite a restaurant's staff. Set `NEXT_PUBLIC_APP_URL`, allow its `/auth/accept-invite` address
+   in Supabase's redirect list, and paste `supabase/templates/invite.html` into the invite template.
+4. In Supabase, turn off "Allow new users to sign up" if the app does not need it.

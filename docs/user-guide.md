@@ -393,7 +393,30 @@ The manager can view:
 | **Activate / Deactivate** | Toggle a restaurant's active status. Deactivated restaurants are hidden from public view. |
 | **Delete restaurant** | Soft-delete (deactivate) or permanently delete a restaurant. |
 
-### 8.3 User Management
+### 8.3 Upload a Restaurant from Excel
+
+Open **Upload from Excel** on the Super Admin Dashboard.
+
+**New restaurant**
+
+1. Download the blank template and fill it in. The `Instructions` sheet explains each column.
+2. Choose the file, and any pictures it names, then select **Check the file**.
+3. Fix any problems listed, or check what will be saved and select **Confirm and save**.
+4. Staff receive an invitation email. The restaurant goes live when an owner accepts.
+
+**Existing restaurant**
+
+1. Choose the restaurant and download its current data.
+2. Edit that file. Keep the `id` column as it is.
+3. Upload it, compare the old and new values, then confirm.
+
+Upload never deletes anything: set `active` or `available` to `no` to hide it. It cannot change a
+table number, a staff email or a role. If the restaurant changed after you downloaded the file,
+download it again.
+
+A filled example is in [`samples/burmese-tea-shop-onboarding.xlsx`](samples/burmese-tea-shop-onboarding.xlsx).
+
+### 8.4 User Management
 
 | Action | How To |
 |--------|--------|

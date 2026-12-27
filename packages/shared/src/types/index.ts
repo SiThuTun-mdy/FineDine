@@ -66,6 +66,8 @@ export interface Restaurant {
   is_active: boolean;
   tax_rate: number;
   default_locale?: 'en' | 'my';
+  /** Null while an uploaded restaurant waits for its owner. */
+  activated_at?: string | null;
   created_at: string;
   updated_at: string;
 }

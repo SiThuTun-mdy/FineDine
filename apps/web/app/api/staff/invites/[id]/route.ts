@@ -1,7 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { canManageAccount, getAccountProfile } from '@/lib/services/staffAccountService'
+import { canManageAccount, findUserIdByEmail, getAccountProfile } from '@/lib/services/staffAccountService'
 
 export async function DELETE(
     request: Request,
@@ -45,12 +45,11 @@ export async function DELETE(
 
     // Find and delete the auth user that was created when invite was sent
     const adminClient = createAdminClient()
-    const { data: existingUsers } = await adminClient.auth.admin.listUsers()
-    const existingUser = existingUsers?.users?.find(u => u.email === invite.email)
+    const existingUserId = await findUserIdByEmail(adminClient, invite.email)
 
     // Never delete an account that belongs to someone else, whatever email the invite carries
-    if (existingUser && canManageAccount(await getAccountProfile(adminClient, existingUser.id), invite.restaurant_id)) {
-        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUser.id)
+    if (existingUserId && canManageAccount(await getAccountProfile(adminClient, existingUserId), invite.restaurant_id)) {
+        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUserId)
         if (deleteError) {
             console.error('Failed to delete auth user:', deleteError)
             // Continue even if delete fails - update invite status

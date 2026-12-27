@@ -94,7 +94,7 @@ export async function middleware(request: NextRequest) {
       // Check role-based access
       // /auth is included for all roles so staff can reach /auth/accept-invite
       const allowedRoutes: Record<string, string[]> = {
-        super_admin: ['/super-admin', '/api/admin', '/auth'],
+        super_admin: ['/super-admin', '/api/admin', '/auth', '/templates'],
         restaurant_owner: ['/owner', '/api/restaurants', '/auth'],
         manager: ['/manager', '/api/restaurants', '/auth'],
         kitchen_staff: ['/kitchen', '/api/orders', '/auth'],

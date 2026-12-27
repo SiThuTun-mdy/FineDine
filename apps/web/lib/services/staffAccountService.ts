@@ -76,3 +76,19 @@ export async function createStaffProfile(
 
     return error ? { error: error.message } : { success: true }
 }
+
+/**
+ * The account using this email, if any. Every account has a profile, so this finds people
+ * however many users there are, unlike listing the first page of auth users.
+ */
+export async function findUserIdByEmail(adminClient: SupabaseClient, email: string): Promise<string | null> {
+    const { data, error } = await adminClient
+        .from('profiles')
+        .select('id')
+        .eq('email', email.toLowerCase())
+        .maybeSingle()
+
+    if (error) throw new Error(error.message)
+
+    return data?.id ?? null
+}

@@ -1,7 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { createStaffProfile } from '@/lib/services/staffAccountService'
+import { createStaffProfile, findUserIdByEmail } from '@/lib/services/staffAccountService'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 
 /**
@@ -63,15 +63,14 @@ export async function POST(
     const adminClient = createAdminClient()
 
     // 7. Find the auth user by email to get their ID
-    const { data: { users } } = await adminClient.auth.admin.listUsers()
-    const invitedUser = users?.find(u => u.email === invite.email)
+    const invitedUserId = await findUserIdByEmail(adminClient, invite.email)
 
-    if (!invitedUser) {
+    if (!invitedUserId) {
         return err('NOT_FOUND', 'The invited user account no longer exists', 404)
     }
 
     // 8. Create the profile from the invite record (refused for another restaurant's account)
-    const created = await createStaffProfile(adminClient, invitedUser.id, invite)
+    const created = await createStaffProfile(adminClient, invitedUserId, invite)
 
     if ('error' in created) {
         console.error('Failed to create profile:', created.error)

@@ -18,6 +18,8 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
     const [description, setDescription] = useState(item.description ?? '')
     const [price, setPrice] = useState(String(item.price))
     const [categoryId, setCategoryId] = useState(item.category_id)
+    const initialBurmese = { name: item.translations?.my?.name ?? '', description: item.translations?.my?.description ?? '' }
+    const [burmese, setBurmese] = useState(initialBurmese)
     const [error, setError] = useState<string | null>(null)
     const [saving, setSaving] = useState(false)
 
@@ -28,6 +30,10 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
             description,
             price: parseDecimalInput(price) ?? 0,
             category_id: categoryId,
+            // Only send translations when they changed, so an untouched one is left alone
+            ...((burmese.name !== initialBurmese.name || burmese.description !== initialBurmese.description) && {
+                translations: { my: burmese },
+            }),
         })
 
         if (!parsed.success) {
@@ -73,6 +79,27 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                 maxLength={500}
                 disabled={saving}
             />
+            <fieldset className="space-y-2 rounded-xl border border-gray-200 p-3">
+                <legend className="px-1 text-xs text-gray-500">Burmese (shown to guests reading in Burmese)</legend>
+                <Input
+                    aria-label="Burmese item name"
+                    placeholder="Burmese name (မြန်မာ)"
+                    lang="my"
+                    value={burmese.name}
+                    onChange={(e) => setBurmese({ ...burmese, name: e.target.value })}
+                    maxLength={200}
+                    disabled={saving}
+                />
+                <Input
+                    aria-label="Burmese description"
+                    placeholder="Burmese description"
+                    lang="my"
+                    value={burmese.description}
+                    onChange={(e) => setBurmese({ ...burmese, description: e.target.value })}
+                    maxLength={1000}
+                    disabled={saving}
+                />
+            </fieldset>
             <select
                 aria-label="Category"
                 value={categoryId}

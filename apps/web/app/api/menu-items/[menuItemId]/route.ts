@@ -11,7 +11,8 @@ import {
 const ALLOWED_ROLES = ['restaurant_owner', 'manager', 'super_admin']
 const DETAIL_ROLES = ['restaurant_owner', 'super_admin']
 const DETAIL_FIELDS = ['name', 'description', 'price', 'category_id'] as const
-const STATUS_FIELDS = ['is_available', 'image_url', 'special_date'] as const
+// Managers may change these; translations are menu text they are allowed to maintain
+const STATUS_FIELDS = ['is_available', 'image_url', 'special_date', 'translations'] as const
 
 export async function PUT(
     request: Request,

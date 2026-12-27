@@ -13,10 +13,12 @@ import { SPECIALS_CATEGORY_ID, toLocalDate, withTodaysSpecials } from '@/lib/tod
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface MenuItem {
   id: string;
   name: string;
+  translations?: Translations;
   description: string;
   price: number;
   image_url: string | null;
@@ -27,6 +29,7 @@ interface MenuItem {
 interface Category {
   id: string;
   name: string;
+  translations?: Translations;
   sort_order: number;
   items: MenuItem[];
 }
@@ -80,10 +83,12 @@ export default function CustomerMenuPage() {
           .select(`
             id,
             name,
+            translations,
             sort_order,
             items:menu_items(
               id,
               name,
+              translations,
               description,
               price,
               image_url,
@@ -274,7 +279,9 @@ export default function CustomerMenuPage() {
   }
 
   const menuSections = withTodaysSpecials(categories, toLocalDate(new Date())).map((section) =>
-    section.id === SPECIALS_CATEGORY_ID ? { ...section, name: t('specials') } : section
+    section.id === SPECIALS_CATEGORY_ID
+      ? { ...section, name: t('specials') }
+      : { ...section, name: localizedText(section, format.locale).name }
   );
 
   return (
@@ -355,6 +362,7 @@ export default function CustomerMenuPage() {
                 const cartItem = cart.find(
                   (ci) => ci.menuItem.id === item.id
                 );
+                const text = localizedText(item, format.locale);
                 return (
                   <Card
                     key={item.id}
@@ -365,7 +373,7 @@ export default function CustomerMenuPage() {
                         {item.image_url ? (
                           <Image
                             src={item.image_url}
-                            alt={item.name}
+                            alt={text.name}
                             width={64}
                             height={64}
                             className="object-cover rounded-lg h-16 w-16 shrink-0"
@@ -376,9 +384,9 @@ export default function CustomerMenuPage() {
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-sm">{item.name}</h3>
+                          <h3 className="font-medium text-sm">{text.name}</h3>
                           <p className="text-xs text-gray-500 line-clamp-1">
-                            {item.description}
+                            {text.description}
                           </p>
                           <div className="flex items-center justify-between mt-1.5">
                             <span className="font-bold text-sm text-brand-blue">
@@ -428,7 +436,7 @@ export default function CustomerMenuPage() {
                               value={cartItem.special_instructions}
                               onChange={(e) => updateSpecialInstructions(item.id, e.target.value)}
                               className="mt-2 w-full text-xs border rounded px-2 py-1.5 min-h-[36px]"
-                              aria-label={t('instructionsLabel', { name: item.name })}
+                              aria-label={t('instructionsLabel', { name: text.name })}
                             />
                           )}
                         </div>

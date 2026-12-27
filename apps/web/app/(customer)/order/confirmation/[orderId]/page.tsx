@@ -19,12 +19,13 @@ import OrderTracker from '@/app/(customer)/[restaurantId]/[tableNumber]/OrderTra
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface OrderItem {
     id: string
     quantity: number
     unit_price: number
-    menu_item: { name: string }
+    menu_item: { name: string; translations?: Translations }
 }
 
 interface OrderData {
@@ -198,7 +199,7 @@ export default function OrderConfirmationPage() {
                             {order.order_items.map((item) => (
                                 <div key={item.id} className="flex justify-between text-sm">
                                     <span className="text-gray-700">
-                                        {format.number(item.quantity)}× {item.menu_item.name}
+                                        {format.number(item.quantity)}× {localizedText(item.menu_item, format.locale).name}
                                     </span>
                                     <span className="font-medium">
                                         {format.money((item.unit_price * item.quantity))}

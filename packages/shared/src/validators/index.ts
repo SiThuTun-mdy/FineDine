@@ -24,10 +24,29 @@ export const signupSchema = z.object({
 export const MAX_ITEM_PRICE = 100_000;
 const PRICE_TOO_HIGH = 'Price must be 100,000 Ks or less';
 
+// Burmese needs more code units than English for the same visible length, so the
+// limits for translations are twice those of the English fields.
+function translationsSchema(nameLimit: number, descriptionLimit: number) {
+  const text = (limit: number) => z.string().trim().max(limit, `Burmese text must be ${limit} characters or less`);
+
+  return z
+    .object({
+      my: z.object({ name: text(nameLimit), description: text(descriptionLimit) }).partial().strict(),
+    })
+    .partial()
+    .strict()
+    // Empty boxes mean "no translation", so the English text shows instead
+    .transform(({ my }) => {
+      const filled = Object.fromEntries(Object.entries(my ?? {}).filter(([, value]) => value));
+      return Object.keys(filled).length ? { my: filled } : {};
+    });
+}
+
 export const categorySchema = z.object({
   name: z.string().trim().min(1, 'Category name is required').max(50, 'Category name must be 50 characters or less'),
   sort_order: z.number().int().min(0).default(0),
   is_active: z.boolean().default(true),
+  translations: translationsSchema(100, 0).optional(),
 });
 
 export const menuItemSchema = z.object({
@@ -47,6 +66,7 @@ export const menuItemDetailsSchema = z
     description: z.string().trim().max(500, 'Description must be 500 characters or less'),
     price: z.number().positive('Price must be positive').max(MAX_ITEM_PRICE, PRICE_TOO_HIGH),
     category_id: z.string().uuid('Invalid category ID'),
+    translations: translationsSchema(200, 1000),
   })
   .partial();
 
@@ -125,6 +145,7 @@ export const restaurantSchema = z.object({
   email: z.string().email().optional(),
   address: z.string().optional(),
   tax_rate: z.number().min(0).max(1).default(0),
+  default_locale: z.enum(['en', 'my']).optional(),
 });
 
 // ============================================================================

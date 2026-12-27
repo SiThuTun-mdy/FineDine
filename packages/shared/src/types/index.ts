@@ -1,3 +1,5 @@
+import type { Translations } from '../utils/localized';
+
 // Shared type definitions for Restaurant QR Order System
 
 // ============================================================================
@@ -63,6 +65,7 @@ export interface Restaurant {
   address: string;
   is_active: boolean;
   tax_rate: number;
+  default_locale?: 'en' | 'my';
   created_at: string;
   updated_at: string;
 }
@@ -73,6 +76,7 @@ export interface Category {
   name: string;
   sort_order: number;
   is_active: boolean;
+  translations?: Translations;
   created_at: string;
 }
 
@@ -87,6 +91,7 @@ export interface MenuItem {
   is_available: boolean;
   sort_order: number;
   special_date?: string | null;
+  translations?: Translations;
   created_at: string;
   updated_at: string;
 }

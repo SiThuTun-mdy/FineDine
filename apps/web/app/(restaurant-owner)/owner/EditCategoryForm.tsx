@@ -3,16 +3,25 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import type { Translations } from '@restaurant-qr/shared'
 
 interface Props {
     initialName: string
+    initialBurmeseName?: string
     otherNames: string[]
     /** Returns an error message, or null when the change was saved. */
-    onSave: (name: string) => Promise<string | null>
+    onSave: (name: string, translations?: Translations) => Promise<string | null>
     onCancel: () => void
 }
 
-export default function EditCategoryForm({ initialName, otherNames, onSave, onCancel }: Props) {
+export default function EditCategoryForm({
+    initialName,
+    initialBurmeseName = '',
+    otherNames,
+    onSave,
+    onCancel,
+}: Props) {
+    const [burmeseName, setBurmeseName] = useState(initialBurmeseName)
     const [name, setName] = useState(initialName)
     const [error, setError] = useState<string | null>(null)
     const [saving, setSaving] = useState(false)
@@ -31,7 +40,10 @@ export default function EditCategoryForm({ initialName, otherNames, onSave, onCa
         }
 
         setSaving(true)
-        const failure = await onSave(trimmed)
+        // Only send translations when they changed, so an untouched one is left alone
+        const failure = await (burmeseName === initialBurmeseName
+            ? onSave(trimmed)
+            : onSave(trimmed, { my: { name: burmeseName.trim() } }))
         if (failure) {
             setError(failure)
             setSaving(false)
@@ -57,6 +69,15 @@ export default function EditCategoryForm({ initialName, otherNames, onSave, onCa
                     Cancel
                 </Button>
             </div>
+            <Input
+                aria-label="Burmese category name"
+                placeholder="Burmese name (မြန်မာ)"
+                lang="my"
+                value={burmeseName}
+                onChange={(e) => setBurmeseName(e.target.value)}
+                maxLength={100}
+                disabled={saving}
+            />
             {error && (
                 <p role="alert" className="text-sm text-red-600">
                     {error}

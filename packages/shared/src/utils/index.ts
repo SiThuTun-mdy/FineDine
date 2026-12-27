@@ -7,6 +7,7 @@ import * as QRCode from 'qrcode';
 // ============================================================================
 
 export * from './localeFormat';
+export * from './localized';
 
 // ============================================================================
 // VALIDATION UTILITIES

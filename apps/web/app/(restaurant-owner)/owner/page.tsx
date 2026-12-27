@@ -18,6 +18,7 @@ import Image from 'next/image';
 import TableManagementTab from './TableManagementTab';
 import StaffManagementTab from './StaffManagementTab';
 import { useFormat } from '@/lib/useFormat'
+import DefaultLanguageSetting from './DefaultLanguageSetting'
 
 interface Restaurant {
   id: string;
@@ -26,6 +27,7 @@ interface Restaurant {
   logo_url: string | null;
   is_active: boolean;
   tax_rate: number;
+  default_locale: 'en' | 'my';
 }
 
 interface Stats {
@@ -342,6 +344,9 @@ export default function OwnerDashboard() {
           <TabsContent value="menu">
             {restaurantId && (
               <>
+                {restaurant && (
+                  <DefaultLanguageSetting restaurantId={restaurantId} initialLocale={restaurant.default_locale ?? 'en'} />
+                )}
                 <TodaysSpecialsCard restaurantId={restaurantId} />
                 <MenuManagementTab restaurantId={restaurantId} />
               </>

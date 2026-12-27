@@ -11,6 +11,7 @@ import EditCategoryForm from './EditCategoryForm'
 import EditMenuItemForm from './EditMenuItemForm'
 import { useFormat } from '@/lib/useFormat'
 import { MAX_ITEM_PRICE, parseDecimalInput } from '@restaurant-qr/shared'
+import type { Translations } from '@restaurant-qr/shared'
 
 interface Props {
     restaurantId: string
@@ -106,8 +107,16 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         return null
     }
 
-    const handleEditCategory = async (categoryId: string, name: string) => {
-        const failure = await saveChanges(`/api/categories/${categoryId}`, { name })
+    /** The Burmese name, or a note that it is still missing, so staff can check the menu. */
+    const burmeseStatus = (translations?: Translations) =>
+        translations?.my?.name ? (
+            <span lang="my" className="text-xs text-gray-500 truncate">{translations.my.name}</span>
+        ) : (
+            <span className="text-xs text-amber-600 shrink-0">No Burmese name</span>
+        )
+
+    const handleEditCategory = async (categoryId: string, name: string, translations?: Translations) => {
+        const failure = await saveChanges(`/api/categories/${categoryId}`, { name, translations })
         if (!failure) {
             setEditingCategoryId(null)
             showCategorySuccess('Category updated successfully')
@@ -419,8 +428,9 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 <div key={cat.id} className="p-3 bg-gray-50 rounded-xl">
                                     <EditCategoryForm
                                         initialName={cat.name}
+                                        initialBurmeseName={cat.translations?.my?.name}
                                         otherNames={categories.filter((c) => c.id !== cat.id).map((c) => c.name)}
-                                        onSave={(name) => handleEditCategory(cat.id, name)}
+                                        onSave={(name, translations) => handleEditCategory(cat.id, name, translations)}
                                         onCancel={() => setEditingCategoryId(null)}
                                     />
                                 </div>
@@ -432,6 +442,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 <div className="flex items-center gap-3">
                                     <div className="h-2 w-2 rounded-full bg-brand-orange" />
                                     <span className="text-sm font-medium text-gray-700">{cat.name}</span>
+                                    {burmeseStatus(cat.translations)}
                                 </div>
                                 <div className="flex items-center gap-1">
                                 <button
@@ -574,6 +585,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 )}
                                 <div className="flex items-center gap-3 flex-1 min-w-0">
                                     <span className="font-medium text-gray-900 truncate">{item.name}</span>
+                                    {burmeseStatus(item.translations)}
                                     <span className="text-sm font-semibold text-brand-blue shrink-0">{format.money(item.price)}</span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">

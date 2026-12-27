@@ -32,7 +32,7 @@ export async function GET(
                 id,
                 quantity,
                 unit_price,
-                menu_item:menu_items(name)
+                menu_item:menu_items(name, translations)
             ),
             bill:bills!orders_bill_id_fkey(
                 orders!orders_bill_id_fkey(
@@ -44,7 +44,7 @@ export async function GET(
                         id,
                         quantity,
                         unit_price,
-                        menu_item:menu_items(name)
+                        menu_item:menu_items(name, translations)
                     )
                 )
             )

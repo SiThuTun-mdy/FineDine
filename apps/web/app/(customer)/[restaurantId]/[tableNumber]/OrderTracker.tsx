@@ -23,13 +23,14 @@ import Link from "next/link";
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface TrackedOrderItem {
   id: string;
   quantity: number;
   unit_price: number;
   special_instructions: string | null;
-  menu_item: { name: string };
+  menu_item: { name: string; translations?: Translations };
 }
 
 interface TrackedOrder {
@@ -242,7 +243,7 @@ export default function OrderTracker({
             quantity,
             unit_price,
             special_instructions,
-            menu_item:menu_items(name)
+            menu_item:menu_items(name, translations)
           )
         `,
         )
@@ -419,7 +420,7 @@ export default function OrderTracker({
                     {order.order_items.map((item) => (
                       <div key={item.id} className="flex justify-between">
                         <span>
-                          {format.number(item.quantity)}x {item.menu_item.name}
+                          {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
                         </span>
                         <span>
                           {format.money((item.unit_price * item.quantity))}

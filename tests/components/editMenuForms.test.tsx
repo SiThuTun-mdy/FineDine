@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithIntl } from '../helpers/renderWithIntl'
 import EditCategoryForm from '../../apps/web/app/(restaurant-owner)/owner/EditCategoryForm'
 import EditMenuItemForm from '../../apps/web/app/(restaurant-owner)/owner/EditMenuItemForm'
 
@@ -18,7 +19,7 @@ describe('menu edit forms', () => {
 
     it('saves the edited item', async () => {
         const onSave = jest.fn().mockResolvedValue(null)
-        render(<EditMenuItemForm item={item} categories={categories} onSave={onSave} onCancel={jest.fn()} />)
+        renderWithIntl(<EditMenuItemForm item={item} categories={categories} onSave={onSave} onCancel={jest.fn()} />)
 
         type('Price', '6.5')
         type('Description', 'Tomato')
@@ -34,7 +35,7 @@ describe('menu edit forms', () => {
 
     it('does not save an item without a price', async () => {
         const onSave = jest.fn()
-        render(<EditMenuItemForm item={item} categories={categories} onSave={onSave} onCancel={jest.fn()} />)
+        renderWithIntl(<EditMenuItemForm item={item} categories={categories} onSave={onSave} onCancel={jest.fn()} />)
 
         type('Price', '')
         save()
@@ -45,7 +46,7 @@ describe('menu edit forms', () => {
 
     it('refuses a duplicate category name and shows a server error', async () => {
         const onSave = jest.fn().mockResolvedValue('Category not found')
-        render(<EditCategoryForm initialName="Mains" otherNames={['Drinks']} onSave={onSave} onCancel={jest.fn()} />)
+        renderWithIntl(<EditCategoryForm initialName="Mains" otherNames={['Drinks']} onSave={onSave} onCancel={jest.fn()} />)
 
         type('Category name', 'drinks')
         save()

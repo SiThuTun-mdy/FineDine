@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithIntl } from '../helpers/renderWithIntl'
 import InstallButton from '../../apps/web/components/pwa/InstallButton'
 
 function fireInstallPrompt() {
@@ -24,13 +25,13 @@ describe('InstallButton', () => {
     })
 
     it('renders nothing until the browser offers installation', () => {
-        render(<InstallButton />)
+        renderWithIntl(<InstallButton />)
 
         expect(queryButton()).toBeNull()
     })
 
     it('shows the button and suppresses the browser banner when installable', () => {
-        render(<InstallButton />)
+        renderWithIntl(<InstallButton />)
 
         const { event } = fireInstallPrompt()
 
@@ -41,13 +42,13 @@ describe('InstallButton', () => {
     it('shows the button when the prompt arrived before it mounted', () => {
         fireInstallPrompt()
 
-        render(<InstallButton />)
+        renderWithIntl(<InstallButton />)
 
         expect(queryButton()).not.toBeNull()
     })
 
     it('prompts once, then hides', async () => {
-        render(<InstallButton />)
+        renderWithIntl(<InstallButton />)
         const { prompt } = fireInstallPrompt()
 
         await act(async () => {
@@ -59,7 +60,7 @@ describe('InstallButton', () => {
     })
 
     it('hides once the app is installed', () => {
-        render(<InstallButton />)
+        renderWithIntl(<InstallButton />)
         fireInstallPrompt()
 
         act(() => {

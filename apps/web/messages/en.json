@@ -1,0 +1,85 @@
+{
+    "language": {
+        "label": "Language"
+    },
+    "orderStatus": {
+        "PENDING": "Pending",
+        "ACCEPTED": "Accepted",
+        "PREPARING": "Preparing",
+        "READY": "Ready",
+        "COMPLETED": "Completed",
+        "CANCELLED": "Cancelled"
+    },
+    "paymentStatus": {
+        "PAID": "PAID",
+        "UNPAID": "UNPAID",
+        "REFUNDED": "REFUNDED"
+    },
+    "menu": {
+        "notFoundTitle": "Restaurant not found",
+        "notFoundBody": "This restaurant may be inactive",
+        "table": "Table {number}",
+        "specials": "Today's Special",
+        "addedToBill": "New orders are added to your table's current bill.",
+        "viewOrders": "View orders & bill",
+        "add": "Add",
+        "instructionsPlaceholder": "Special instructions (e.g. no onions)",
+        "instructionsLabel": "Special instructions for {name}",
+        "items": "{count} items",
+        "tableNotFound": "Table not found. Please scan the QR code again.",
+        "orderFailed": "Could not place your order. Please try again.",
+        "placing": "Placing Order...",
+        "placeOrder": "Place Order"
+    },
+    "tracker": {
+        "paymentSuccessful": "Payment Successful!",
+        "thanksDining": "Thank you for dining with us.",
+        "redirecting": "Redirecting to feedback...",
+        "orderPlaced": "Order Placed!",
+        "orderPlacedBody": "Your order has been placed successfully",
+        "viewConfirmed": "View Order Confirmed →",
+        "cancelledTitle": "Order Cancelled",
+        "cancelledBody": "We're sorry. Your order has been cancelled.",
+        "backToMenu": "Back to Menu",
+        "thanksPayment": "Thank you for your payment",
+        "noOrders": "No active orders for this table.",
+        "orderNumber": "Order {number}",
+        "statusLabel": "Order status: {status}",
+        "progress": "Order progress",
+        "wasCancelled": "This order was cancelled.",
+        "orderMore": "Order more",
+        "billPaid": "Bill paid",
+        "billTotal": "Bill total"
+    },
+    "receipt": {
+        "notFound": "Order not found",
+        "expired": "This order may have expired.",
+        "loadFailed": "Failed to load order details",
+        "confirmedTitle": "Order Confirmed!",
+        "orderNumber": "Order Number",
+        "prepTime": "Estimated Preparation Time",
+        "minutes": "{min}–{max} minutes",
+        "orderSummary": "Order Summary",
+        "billSummary": "Bill Summary",
+        "subtotal": "Subtotal",
+        "tax": "Tax ({rate}%)",
+        "total": "Total",
+        "totalPaid": "Total Paid",
+        "track": "Track Order"
+    },
+    "rating": {
+        "title": "Rate Your Experience",
+        "overall": "Overall Experience *",
+        "food": "Food Quality",
+        "service": "Service",
+        "feedback": "Additional Feedback",
+        "feedbackPlaceholder": "Tell us more about your experience...",
+        "skip": "Skip",
+        "submit": "Submit Rating",
+        "thanks": "Thank you for your feedback!",
+        "thanksBody": "Your feedback helps us improve our service.",
+        "selectOverall": "Please select an overall rating",
+        "failed": "Failed to submit rating",
+        "wentWrong": "Something went wrong. Please try again."
+    }
+}

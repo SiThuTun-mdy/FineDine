@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithIntl } from '../helpers/renderWithIntl'
 import TodaysSpecialsCard from '../../apps/web/components/menu/TodaysSpecialsCard'
 import { toLocalDate } from '../../apps/web/lib/todaysSpecials'
 
@@ -25,7 +26,7 @@ describe('TodaysSpecialsCard', () => {
             .mockResolvedValueOnce(respond([soup]))
             .mockResolvedValueOnce(respond({ success: true }))
             .mockResolvedValueOnce(respond([{ ...soup, special_date: today }]))
-        render(<TodaysSpecialsCard restaurantId="r1" />)
+        renderWithIntl(<TodaysSpecialsCard restaurantId="r1" />)
 
         fireEvent.click(await soupButton())
 
@@ -35,7 +36,7 @@ describe('TodaysSpecialsCard', () => {
 
     it('removes a current special', async () => {
         mockFetch.mockResolvedValue(respond([{ ...soup, special_date: today }]))
-        render(<TodaysSpecialsCard restaurantId="r1" />)
+        renderWithIntl(<TodaysSpecialsCard restaurantId="r1" />)
 
         fireEvent.click(await soupButton())
         await screen.findByText('1 selected')
@@ -45,7 +46,7 @@ describe('TodaysSpecialsCard', () => {
 
     it('reports a failed update', async () => {
         mockFetch.mockResolvedValueOnce(respond([soup])).mockResolvedValueOnce(respond(null, false))
-        render(<TodaysSpecialsCard restaurantId="r1" />)
+        renderWithIntl(<TodaysSpecialsCard restaurantId="r1" />)
 
         fireEvent.click(await soupButton())
 

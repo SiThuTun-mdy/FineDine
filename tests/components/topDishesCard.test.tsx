@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { renderWithIntl } from '../helpers/renderWithIntl'
 import TopDishesCard from '../../apps/web/app/(manager)/manager/TopDishesCard'
 
 const mockFetch = jest.fn()
@@ -23,7 +24,7 @@ describe('TopDishesCard', () => {
             [{ menuItemId: 'm1', name: 'Burger', quantity: 3 }],
             [{ menuItemId: 'm2', name: 'Soup', quantity: 9 }]
         )
-        render(<TopDishesCard restaurantId="r1" />)
+        renderWithIntl(<TopDishesCard restaurantId="r1" />)
 
         expect(await screen.findByText('Burger')).toBeTruthy()
         expect(screen.queryByText('Soup')).toBeNull()
@@ -36,14 +37,14 @@ describe('TopDishesCard', () => {
 
     it('shows an empty state', async () => {
         respondWith([], [])
-        render(<TopDishesCard restaurantId="r1" />)
+        renderWithIntl(<TopDishesCard restaurantId="r1" />)
 
         expect(await screen.findByText('No dishes ordered this week')).toBeTruthy()
     })
 
     it('shows an error when the request fails', async () => {
         mockFetch.mockResolvedValue({ ok: false, status: 500 })
-        render(<TopDishesCard restaurantId="r1" />)
+        renderWithIntl(<TopDishesCard restaurantId="r1" />)
 
         expect((await screen.findByRole('alert')).textContent).toBe('Failed to load top dishes')
     })

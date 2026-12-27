@@ -21,6 +21,8 @@ import {
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
 
 interface TrackedOrderItem {
   id: string;
@@ -57,40 +59,34 @@ const STATUS_STEPS = [
 
 const STATUS_META: Record<
   string,
-  { label: string; icon: typeof Clock; badge: string; iconWrap: string }
+  { icon: typeof Clock; badge: string; iconWrap: string }
 > = {
   PENDING: {
-    label: "Pending",
     icon: Clock,
     badge: "bg-yellow-100 text-yellow-800",
     iconWrap: "bg-yellow-100 text-yellow-700",
   },
   ACCEPTED: {
-    label: "Accepted",
     icon: ChefHat,
     badge: "bg-blue-100 text-blue-800",
     iconWrap: "bg-blue-100 text-blue-700",
   },
   PREPARING: {
-    label: "Preparing",
     icon: Flame,
     badge: "bg-orange-100 text-orange-800",
     iconWrap: "bg-brand-orange/10 text-brand-orange",
   },
   READY: {
-    label: "Ready",
     icon: BellRing,
     badge: "bg-emerald-100 text-emerald-800",
     iconWrap: "bg-emerald-100 text-emerald-700",
   },
   COMPLETED: {
-    label: "Completed",
     icon: PackageCheck,
     badge: "bg-gray-100 text-gray-800",
     iconWrap: "bg-gray-100 text-gray-600",
   },
   CANCELLED: {
-    label: "Cancelled",
     icon: CircleX,
     badge: "bg-red-100 text-red-800",
     iconWrap: "bg-red-100 text-red-700",
@@ -106,6 +102,10 @@ export default function OrderTracker({
   orderId,
 }: OrderTrackerProps) {
   const format = useFormat()
+  const t = useTranslations("tracker");
+  const tReceipt = useTranslations("receipt");
+  const tStatus = useTranslations("orderStatus");
+  const tPayment = useTranslations("paymentStatus");
   const [orders, setOrders] = useState<TrackedOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [taxRate, setTaxRate] = useState<number>(0);
@@ -286,34 +286,37 @@ export default function OrderTracker({
               <CheckCircle2 className="h-10 w-10 text-emerald-600" />
             </div>
             <h2 className="text-2xl font-bold text-brand-blue mb-2">
-              Payment Successful!
+              {t("paymentSuccessful")}
             </h2>
             <p className="text-gray-500 mb-1">
-              Thank you for dining with us.
+              {t("thanksDining")}
             </p>
             <p className="text-sm text-gray-400 animate-pulse">
-              Redirecting to feedback...
+              {t("redirecting")}
             </p>
           </div>
         </div>
       )}
       <div className="max-w-md mx-auto space-y-4 py-6">
+        <div className="flex justify-end">
+          <LanguageSwitcher />
+        </div>
         {/* Confirmation Header - shows when coming from Track Order button */}
         {showConfirmation && (
           <div className="text-center animate-slide-up">
             <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 mb-3 shadow-md">
               <CheckCircle2 className="h-8 w-8 text-emerald-600" />
             </div>
-            <h1 className="text-2xl font-bold text-brand-blue">Order Placed!</h1>
+            <h1 className="text-2xl font-bold text-brand-blue">{t("orderPlaced")}</h1>
             <p className="text-sm text-gray-500 mt-0.5">
-              Your order has been placed successfully
+              {t("orderPlacedBody")}
             </p>
             {orderId && (
               <a
                 href={`/order/confirmation/${orderId}`}
                 className="inline-block mt-4 text-sm font-medium text-brand-orange hover:underline"
               >
-                View Order Confirmed →
+                {t("viewConfirmed")}
               </a>
             )}
           </div>
@@ -337,16 +340,16 @@ export default function OrderTracker({
                 <CircleX className="h-7 w-7 text-red-500" />
               </div>
               <h2 className="text-lg font-bold text-red-800 mb-1">
-                Order Cancelled
+                {t("cancelledTitle")}
               </h2>
               <p className="text-sm text-red-600 mb-6">
-                We&apos;re sorry. Your order has been cancelled.
+                {t("cancelledBody")}
               </p>
               <button
                 onClick={() => window.location.href = `/${restaurantId}/${tableNumber}`}
                 className="w-full bg-brand-blue hover:bg-brand-blue/90 text-white font-medium py-3 px-4 rounded-md transition-colors"
               >
-                Back to Menu
+                {t("backToMenu")}
               </button>
             </CardContent>
           </Card>
@@ -358,9 +361,9 @@ export default function OrderTracker({
                 <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-emerald-100 mb-3">
                   <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                 </div>
-                <h2 className="text-lg font-bold text-emerald-800">Payment Successful!</h2>
+                <h2 className="text-lg font-bold text-emerald-800">{t("paymentSuccessful")}</h2>
                 <p className="text-sm text-emerald-600 mt-1">
-                  Thank you for your payment
+                  {t("thanksPayment")}
                 </p>
               </CardContent>
             </Card>
@@ -369,7 +372,7 @@ export default function OrderTracker({
             <Card className="animate-slide-up">
               <CardContent className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                 <Receipt className="h-8 w-8 text-gray-300" />
-                No active orders for this table.
+                {t("noOrders")}
               </CardContent>
             </Card>
           )
@@ -400,15 +403,15 @@ export default function OrderTracker({
                       <StatusIcon className="h-4 w-4" />
                     </div>
                     <CardTitle className="text-base">
-                      Order {idx + 1} ·{" "}
+                      {t("orderNumber", { number: format.number(idx + 1) })} ·{" "}
                       {format.time(order.created_at)}
                     </CardTitle>
                   </div>
                   <Badge
                     className={meta.badge}
-                    aria-label={`Order status: ${order.status}`}
+                    aria-label={t("statusLabel", { status: tStatus(order.status) })}
                   >
-                    {meta.label}
+                    {tStatus(order.status)}
                   </Badge>
                 </CardHeader>
                 <CardContent>
@@ -416,7 +419,7 @@ export default function OrderTracker({
                     {order.order_items.map((item) => (
                       <div key={item.id} className="flex justify-between">
                         <span>
-                          {item.quantity}x {item.menu_item.name}
+                          {format.number(item.quantity)}x {item.menu_item.name}
                         </span>
                         <span>
                           {format.money((item.unit_price * item.quantity))}
@@ -428,7 +431,7 @@ export default function OrderTracker({
                     <div
                       className="flex justify-between"
                       role="list"
-                      aria-label="Order progress"
+                      aria-label={t("progress")}
                     >
                       {STATUS_STEPS.map((step, stepIdx) => {
                         const stepMeta = STATUS_META[step];
@@ -485,7 +488,7 @@ export default function OrderTracker({
                                     : "text-gray-400"
                               }`}
                             >
-                              {stepMeta.label}
+                              {tStatus(step)}
                             </span>
                           </div>
                         );
@@ -494,7 +497,7 @@ export default function OrderTracker({
                   ) : (
                     <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 rounded-md px-3 py-2">
                       <CircleX className="h-4 w-4 shrink-0" />
-                      This order was cancelled.
+                      {t("wasCancelled")}
                     </div>
                   )}
                 </CardContent>
@@ -510,7 +513,7 @@ export default function OrderTracker({
             onClick={onOrderMore}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Order more
+            {t("orderMore")}
           </Button>
         )}
 
@@ -519,17 +522,17 @@ export default function OrderTracker({
             <CardContent className="py-4">
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Subtotal</span>
+                  <span className="text-gray-600">{tReceipt("subtotal")}</span>
                   <span>{format.money(bill.subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Tax ({format.number(taxRate * 100, 1)}%)</span>
+                  <span className="text-gray-600">{tReceipt("tax", { rate: format.number(taxRate * 100, 1) })}</span>
                   <span>{format.money(bill.tax)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-gray-400" />
-                    <span>{allPaid ? "Bill paid" : "Bill total"}</span>
+                    <span>{allPaid ? t("billPaid") : t("billTotal")}</span>
                   </div>
                   <span>{format.money(bill.total)}</span>
                 </div>
@@ -544,7 +547,7 @@ export default function OrderTracker({
                   ) : (
                     <Clock className="h-3 w-3" />
                   )}
-                  {allPaid ? "PAID" : "UNPAID"}
+                  {tPayment(allPaid ? "PAID" : "UNPAID")}
                 </Badge>
               </div>
               {/* {allPaid && orders.length > 0 && (

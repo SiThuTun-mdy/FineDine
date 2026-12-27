@@ -1,9 +1,18 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Noto_Sans_Myanmar } from 'next/font/google';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 import './globals.css';
 import PwaSetup from '@/components/pwa/PwaSetup';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+// Ships the Burmese font with the app instead of relying on the phone's own
+const myanmar = Noto_Sans_Myanmar({
+  subsets: ['myanmar'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-myanmar',
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: 'Fine Dine',
@@ -14,16 +23,20 @@ export const viewport: Viewport = {
   themeColor: '#FE740F',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getLocale();
+
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {children}
-        <PwaSetup />
+    <html lang={locale}>
+      <body className={`${inter.variable} ${myanmar.variable} font-app`}>
+        <NextIntlClientProvider>
+          {children}
+          <PwaSetup />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

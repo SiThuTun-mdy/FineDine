@@ -6,7 +6,10 @@ const config: Config = {
     // The root tsconfig has no JSX or DOM settings, which component tests need
     transform: {
         '^.+\\.tsx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx', lib: ['ES2020', 'DOM'] } }],
+        // next-intl and its dependencies ship ES modules only
+        '^.+\\.m?js$': ['ts-jest', { tsconfig: { allowJs: true, module: 'commonjs' }, diagnostics: false }],
     },
+    transformIgnorePatterns: ['/node_modules/(?!(next-intl|use-intl|intl-messageformat|@formatjs|icu-minify)/)'],
     rootDir: '../..',
     testMatch: ['<rootDir>/tests/**/*.test.ts', '<rootDir>/tests/**/*.test.tsx', '<rootDir>/apps/web/**/*.test.ts', '<rootDir>/apps/web/**/*.test.tsx'],
     moduleNameMapper: {

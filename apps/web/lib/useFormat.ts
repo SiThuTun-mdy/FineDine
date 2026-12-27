@@ -1,7 +1,7 @@
 'use client'
 
+import { useLocale } from 'next-intl'
 import {
-    DEFAULT_LOCALE,
     formatDate,
     formatDateTime,
     formatMoney,
@@ -12,7 +12,7 @@ import {
 
 /** The shared formatters, bound to the language the screen is shown in. */
 export function useFormat() {
-    const locale: Locale = DEFAULT_LOCALE
+    const locale = useLocale() as Locale
 
     return {
         locale,

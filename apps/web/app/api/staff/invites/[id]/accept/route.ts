@@ -1,12 +1,13 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createStaffProfile } from '@/lib/services/staffAccountService'
 import { acceptInviteSchema } from '@restaurant-qr/shared'
 
 /**
  * POST /api/staff/invites/[id]/accept
  * Invited user submits name, phone, and password.
- * Sets invite status to 'pending_approval' — owner must approve before profile is created.
+ * An owner's invite waits for the owner's approval; a super admin's invite is already approved.
  */
 export async function POST(
     request: Request,
@@ -27,7 +28,7 @@ export async function POST(
     // 2. Fetch the invite
     const { data: invite } = await supabase
         .from('invites')
-        .select('id, email, restaurant_id, status, created_at')
+        .select('id, email, role, restaurant_id, invited_by, status, created_at')
         .eq('id', id)
         .single()
 
@@ -79,24 +80,46 @@ export async function POST(
         return err('INTERNAL_ERROR', 'Failed to set password. Please try again.', 500)
     }
 
-    // 8. Update invite status to pending_approval with user-submitted details
-    const { error: updateError } = await supabase
+    // 8. A super admin's invite needs no further approval, so grant the role now
+    const { data: inviter } = await adminClient
+        .from('profiles')
+        .select('role')
+        .eq('id', invite.invited_by)
+        .maybeSingle()
+
+    const approved = inviter?.role === 'super_admin'
+
+    if (approved) {
+        const created = await createStaffProfile(adminClient, user.id, { ...invite, full_name, phone })
+
+        if ('error' in created) {
+            console.error('Failed to create profile:', created.error)
+            return err('VALIDATION_ERROR', created.error, 400)
+        }
+    }
+
+    // 9. Record the submitted details. The invitee has no write access to invites.
+    const { error: updateError } = await adminClient
         .from('invites')
         .update({
-            status: 'pending_approval',
+            status: approved ? 'accepted' : 'pending_approval',
             full_name,
             phone,
             submitted_at: new Date().toISOString(),
         })
         .eq('id', id)
+        .eq('status', 'pending')
 
     if (updateError) {
         console.error('Failed to update invite status:', updateError)
         return err('INTERNAL_ERROR', 'Failed to submit your acceptance. Please try again.', 500)
     }
 
-    // 9. Sign out the user (they'll need to login after owner approves)
-    await supabase.auth.signOut()
-
-    return ok({ success: true, message: 'Your details have been submitted. Waiting for owner approval.' })
+    return ok({
+        success: true,
+        approved,
+        message: approved
+            ? 'Your account is ready.'
+            : 'Your details have been submitted. Waiting for owner approval.',
+    })
 }

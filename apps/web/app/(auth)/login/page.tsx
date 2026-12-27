@@ -27,13 +27,27 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (error) {
       setError(error.message);
+      setLoading(false);
+      return;
+    }
+
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", data.user.id)
+      .maybeSingle();
+
+    if (!profileError && (!profile || profile.role === "customer")) {
+      // Local: their invitation page may be open and waiting in the same or another browser
+      await supabase.auth.signOut({ scope: "local" });
+      setError("Your account is not active yet. Ask your restaurant owner to approve it.");
       setLoading(false);
       return;
     }

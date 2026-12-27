@@ -1,5 +1,6 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { updateRestaurant, deleteRestaurant, toggleRestaurantActive } from '@/lib/services/restaurantService'
 import { isLocale } from '@restaurant-qr/shared'
 
@@ -83,7 +84,7 @@ export async function PATCH(
         return err('FORBIDDEN', 'Forbidden', 403)
     }
 
-    const result = await toggleRestaurantActive(supabase, params.restaurantId)
+    const result = await toggleRestaurantActive(supabase, createAdminClient(), params.restaurantId)
 
     if ('error' in result) return err('CONFLICT', result.error, 422)
 

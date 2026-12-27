@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { InviteStaffInput } from '@restaurant-qr/shared'
+import { inviteStaffSchema, type InviteStaffInput } from '@restaurant-qr/shared'
 
 export type InviteStaffResult = { userId: string } | { error: string }
 
@@ -8,6 +8,11 @@ export async function inviteStaff(
     restaurantId: string,
     input: InviteStaffInput
 ): Promise<InviteStaffResult> {
+    // Only staff roles can be invited, whoever the caller is
+    if (!inviteStaffSchema.safeParse(input).success) {
+        return { error: 'Invalid input' }
+    }
+
     try {
         // Check 1: Does email already exist in profiles table (already registered)?
         const { data: existingProfile } = await adminClient

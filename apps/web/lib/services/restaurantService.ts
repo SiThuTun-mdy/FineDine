@@ -33,6 +33,7 @@ export async function deleteRestaurant(
 
 export async function toggleRestaurantActive(
     client: SupabaseClient,
+    adminClient: SupabaseClient,
     restaurantId: string
 ): Promise<ServiceResult<{ is_active: boolean }>> {
     // Get current status
@@ -55,7 +56,8 @@ export async function toggleRestaurantActive(
     if (updateError) return { error: updateError.message }
 
     // Cascade: update all profiles for this restaurant
-    const { error: profilesError } = await client
+    // Needs the admin client: signed-in users may only edit contact details on profiles
+    const { error: profilesError } = await adminClient
         .from('profiles')
         .update({ is_active: newIsActive })
         .eq('restaurant_id', restaurantId)

@@ -1,55 +1,12 @@
 // Shared utility functions
 
-import { format, parseISO } from 'date-fns';
 import * as QRCode from 'qrcode';
 
 // ============================================================================
 // FORMATTING UTILITIES
 // ============================================================================
 
-/**
- * Format currency amount
- * @param amount - The amount to format
- * @param currency - Currency code (default: USD)
- * @returns Formatted currency string
- */
-export function formatCurrency(amount: number, currency: string = 'USD'): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount);
-}
-
-/**
- * Format date to readable string
- * @param dateString - ISO date string
- * @param formatStr - Date format pattern
- * @returns Formatted date string
- */
-export function formatDate(
-  dateString: string,
-  formatStr: string = 'MMM d, yyyy'
-): string {
-  return format(parseISO(dateString), formatStr);
-}
-
-/**
- * Format date and time
- * @param dateString - ISO date string
- * @returns Formatted datetime string
- */
-export function formatDateTime(dateString: string): string {
-  return format(parseISO(dateString), 'MMM d, yyyy h:mm a');
-}
-
-/**
- * Format time only
- * @param dateString - ISO date string
- * @returns Formatted time string
- */
-export function formatTime(dateString: string): string {
-  return format(parseISO(dateString), 'h:mm a');
-}
+export * from './localeFormat';
 
 // ============================================================================
 // VALIDATION UTILITIES

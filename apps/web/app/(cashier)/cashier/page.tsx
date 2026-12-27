@@ -21,6 +21,8 @@ import { createClient } from "@/lib/supabase/client";
 import { CreditCard, DollarSign, Smartphone, Receipt, History } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { useFormat } from '@/lib/useFormat'
+import { parseDecimalInput } from '@restaurant-qr/shared'
 
 const orderStatusColors: Record<string, string> = {
   PENDING: "bg-yellow-100 text-yellow-800",
@@ -88,12 +90,14 @@ interface RefundTarget {
 }
 
 function CashierDashboardContent() {
+  const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [taxRate, setTaxRate] = useState<number | null>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
+  const [discountText, setDiscountText] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recentPayments, setRecentPayments] = useState<RecentPayment[]>([]);
   const [refundTarget, setRefundTarget] = useState<RefundTarget | null>(null);
@@ -287,6 +291,7 @@ function CashierDashboardContent() {
     setOrders((current) => current.filter((o) => !paidIds.has(o.id)));
     setSelectedBillId(null);
     setDiscountAmount(0);
+    setDiscountText("");
     setErrorMessage(null);
     setProcessing(false);
     fetchRecentPayments();
@@ -403,19 +408,18 @@ function CashierDashboardContent() {
                               {bill.orders.length} order
                               {bill.orders.length !== 1 ? "s" : ""} •{" "}
                               {itemCount} items •{" "}
-                              {new Date(
+                              {format.time(
                                 firstOrder.created_at,
-                              ).toLocaleTimeString()}
+                              )}
                             </div>
                           </div>
                         </div>
                         <div className="text-right">
                           <div className="font-bold text-brand-blue">
-                            $
-                            {calculateBill(
+                            {format.money(calculateBill(
                               bill.orders,
                               taxRate,
-                            ).total.toFixed(2)}
+                            ).total)}
                           </div>
                           <Badge
                             className={
@@ -440,6 +444,7 @@ function CashierDashboardContent() {
             if (!open) {
               setSelectedBillId(null);
               setDiscountAmount(0);
+              setDiscountText("");
             }
           }}
         >
@@ -461,7 +466,7 @@ function CashierDashboardContent() {
                           <div className="flex items-center justify-between text-gray-500">
                             <span>
                               Order {idx + 1} •{" "}
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {format.time(order.created_at)}
                             </span>
                             <Badge className={orderStatusColors[order.status]}>
                               {order.status}
@@ -473,7 +478,7 @@ function CashierDashboardContent() {
                                 {item.quantity}x {item.menu_item.name}
                               </span>
                               <span>
-                                ${(item.unit_price * item.quantity).toFixed(2)}
+                                {format.money((item.unit_price * item.quantity))}
                               </span>
                             </div>
                           ))}
@@ -484,17 +489,17 @@ function CashierDashboardContent() {
 
                   <div className="space-y-1">
                     <label htmlFor="discount" className="text-sm font-medium">
-                      Discount ($)
+                      Discount (Ks)
                     </label>
                     <Input
                       id="discount"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={discountAmount}
-                      onChange={(e) =>
-                        setDiscountAmount(Number(e.target.value) || 0)
-                      }
+                      type="text"
+                      inputMode="decimal"
+                      value={discountText}
+                      onChange={(e) => {
+                        setDiscountText(e.target.value)
+                        setDiscountAmount(parseDecimalInput(e.target.value) ?? 0)
+                      }}
                     />
                   </div>
 
@@ -502,28 +507,28 @@ function CashierDashboardContent() {
                     <div className="flex justify-between text-sm">
                       <span>Subtotal</span>
                       <span>
-                        ${summary.subtotal.toFixed(2)}
+                        {format.money(summary.subtotal)}
                       </span>
                     </div>
                     {summary.discount > 0 && (
                       <div className="flex justify-between text-sm text-green-700">
                         <span>Discount</span>
                         <span>
-                          -$
-                          {summary.discount.toFixed(2)}
+                          -
+                          {format.money(summary.discount)}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between text-sm">
-                      <span>Tax ({((taxRate ?? 0) * 100).toFixed(1)}%)</span>
+                      <span>Tax ({format.number((taxRate ?? 0) * 100, 1)}%)</span>
                       <span>
-                        ${summary.tax.toFixed(2)}
+                        {format.money(summary.tax)}
                       </span>
                     </div>
                     <div className="flex justify-between font-bold text-lg pt-2 border-t">
                       <span>Total</span>
                       <span className="text-brand-blue">
-                        ${summary.total.toFixed(2)}
+                        {format.money(summary.total)}
                       </span>
                     </div>
                   </div>
@@ -597,8 +602,7 @@ function CashierDashboardContent() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    Refund Table {refundTarget.tableNumber} — $
-                    {refundTarget.amount.toFixed(2)}
+                    Refund Table {refundTarget.tableNumber} — {format.money(refundTarget.amount)}
                   </DialogTitle>
                 </DialogHeader>
 
@@ -683,8 +687,7 @@ function CashierDashboardContent() {
                         <span className="flex items-center justify-center h-7 w-7 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
                           <DollarSign className="h-3.5 w-3.5" />
                         </span>
-                        Table {payment.order.table.table_number} — $
-                        {Number(payment.total_amount).toFixed(2)}
+                        Table {payment.order.table.table_number} — {format.money(Number(payment.total_amount))}
                         {payment.payment_status === "REFUNDED" && (
                           <Badge className={paymentStatusColors["REFUNDED"]}>
                             Refunded

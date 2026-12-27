@@ -10,6 +10,7 @@ import { ShoppingCart, Plus, Minus, ChefHat, Receipt, UtensilsCrossed } from 'lu
 import Image from 'next/image';
 import OrderTracker from './OrderTracker';
 import { toLocalDate, withTodaysSpecials } from '@/lib/todaysSpecials';
+import { useFormat } from '@/lib/useFormat'
 
 interface MenuItem {
   id: string;
@@ -41,6 +42,7 @@ interface CartItem {
 }
 
 export default function CustomerMenuPage() {
+  const format = useFormat()
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -371,7 +373,7 @@ export default function CustomerMenuPage() {
                           </p>
                           <div className="flex items-center justify-between mt-1.5">
                             <span className="font-bold text-sm text-brand-blue">
-                              ${item.price.toFixed(2)}
+                              {format.money(item.price)}
                             </span>
                             {cartItem ? (
                               <div className="flex items-center gap-1.5">
@@ -444,7 +446,7 @@ export default function CustomerMenuPage() {
                   {cart.reduce((sum, item) => sum + item.quantity, 0)} items
                 </span>
               </div>
-              <span className="font-bold text-lg text-brand-blue">${getCartTotal().toFixed(2)}</span>
+              <span className="font-bold text-lg text-brand-blue">{format.money(getCartTotal())}</span>
             </div>
             {errorMessage && (
               <div

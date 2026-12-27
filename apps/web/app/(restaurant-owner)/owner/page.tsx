@@ -17,6 +17,7 @@ import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import Image from 'next/image';
 import TableManagementTab from './TableManagementTab';
 import StaffManagementTab from './StaffManagementTab';
+import { useFormat } from '@/lib/useFormat'
 
 interface Restaurant {
   id: string;
@@ -38,6 +39,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 export default function OwnerDashboard() {
+  const format = useFormat()
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats>({
@@ -292,7 +294,7 @@ export default function OwnerDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-emerald-600">
-                ${stats.totalRevenue.toFixed(2)}
+                {format.money(stats.totalRevenue)}
               </div>
             </CardContent>
           </Card>

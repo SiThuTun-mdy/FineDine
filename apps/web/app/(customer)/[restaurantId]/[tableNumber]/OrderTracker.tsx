@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { useFormat } from '@/lib/useFormat'
 
 interface TrackedOrderItem {
   id: string;
@@ -104,6 +105,7 @@ export default function OrderTracker({
   showConfirmation = false,
   orderId,
 }: OrderTrackerProps) {
+  const format = useFormat()
   const [orders, setOrders] = useState<TrackedOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [taxRate, setTaxRate] = useState<number>(0);
@@ -399,7 +401,7 @@ export default function OrderTracker({
                     </div>
                     <CardTitle className="text-base">
                       Order {idx + 1} ·{" "}
-                      {new Date(order.created_at).toLocaleTimeString()}
+                      {format.time(order.created_at)}
                     </CardTitle>
                   </div>
                   <Badge
@@ -417,7 +419,7 @@ export default function OrderTracker({
                           {item.quantity}x {item.menu_item.name}
                         </span>
                         <span>
-                          ${(item.unit_price * item.quantity).toFixed(2)}
+                          {format.money((item.unit_price * item.quantity))}
                         </span>
                       </div>
                     ))}
@@ -518,18 +520,18 @@ export default function OrderTracker({
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">Subtotal</span>
-                  <span>${bill.subtotal.toFixed(2)}</span>
+                  <span>{format.money(bill.subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Tax ({(taxRate * 100).toFixed(1)}%)</span>
-                  <span>${bill.tax.toFixed(2)}</span>
+                  <span className="text-gray-600">Tax ({format.number(taxRate * 100, 1)}%)</span>
+                  <span>{format.money(bill.tax)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
                   <div className="flex items-center gap-2">
                     <Receipt className="h-4 w-4 text-gray-400" />
                     <span>{allPaid ? "Bill paid" : "Bill total"}</span>
                   </div>
-                  <span>${bill.total.toFixed(2)}</span>
+                  <span>{format.money(bill.total)}</span>
                 </div>
               </div>
               <div className="mt-3 flex justify-end">

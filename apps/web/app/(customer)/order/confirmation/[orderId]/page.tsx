@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import OrderTracker from '@/app/(customer)/[restaurantId]/[tableNumber]/OrderTracker'
+import { useFormat } from '@/lib/useFormat'
 
 interface OrderItem {
     id: string
@@ -36,6 +37,7 @@ interface OrderData {
 }
 
 export default function OrderConfirmationPage() {
+    const format = useFormat()
     const params = useParams()
     const router = useRouter()
     const orderId = params.orderId as string
@@ -190,7 +192,7 @@ export default function OrderConfirmationPage() {
                                         {item.quantity}× {item.menu_item.name}
                                     </span>
                                     <span className="font-medium">
-                                        ${(item.unit_price * item.quantity).toFixed(2)}
+                                        {format.money((item.unit_price * item.quantity))}
                                     </span>
                                 </div>
                             ))}
@@ -198,15 +200,15 @@ export default function OrderConfirmationPage() {
                         <div className="border-t border-gray-100 mt-3 pt-3 space-y-2">
                             <div className="flex justify-between text-sm">
                                 <span className="text-gray-600">Subtotal</span>
-                                <span>${subtotal.toFixed(2)}</span>
+                                <span>{format.money(subtotal)}</span>
                             </div>
                             <div className="flex justify-between text-sm">
-                                <span className="text-gray-600">Tax ({(order.restaurant.tax_rate * 100).toFixed(1)}%)</span>
-                                <span>${taxAmount.toFixed(2)}</span>
+                                <span className="text-gray-600">Tax ({format.number(order.restaurant.tax_rate * 100, 1)}%)</span>
+                                <span>{format.money(taxAmount)}</span>
                             </div>
                             <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
                                 <span>Total</span>
-                                <span>${total.toFixed(2)}</span>
+                                <span>{format.money(total)}</span>
                             </div>
                         </div>
                     </CardContent>

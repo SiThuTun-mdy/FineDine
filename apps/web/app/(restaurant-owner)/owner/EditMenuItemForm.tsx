@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { menuItemDetailsSchema, type Category, type MenuItem, type MenuItemDetailsInput } from '@restaurant-qr/shared'
+import { menuItemDetailsSchema, parseDecimalInput, type Category, type MenuItem, type MenuItemDetailsInput } from '@restaurant-qr/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -26,7 +26,7 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
         const parsed = menuItemDetailsSchema.safeParse({
             name,
             description,
-            price: Number(price),
+            price: parseDecimalInput(price) ?? 0,
             category_id: categoryId,
         })
 
@@ -57,9 +57,8 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                 />
                 <Input
                     aria-label="Price"
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
+                    inputMode="decimal"
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
                     disabled={saving}

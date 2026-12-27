@@ -8,12 +8,14 @@ import { Building2, Users, Store } from 'lucide-react';
 import RestaurantFormDialog from './RestaurantFormDialog';
 import InviteOwnerDialog from './InviteOwnerDialog';
 import type { Restaurant } from '@restaurant-qr/shared';
+import { useFormat } from '@/lib/useFormat'
 
 interface UserCount {
   total: number;
 }
 
 export default function SuperAdminDashboard() {
+  const format = useFormat()
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [userCount, setUserCount] = useState<UserCount>({ total: 0 });
   const [loading, setLoading] = useState(true);
@@ -167,7 +169,7 @@ export default function SuperAdminDashboard() {
                   <div>
                     <h3 className="font-medium">{restaurant.name}</h3>
                     <p className="text-sm text-muted-foreground">
-                      Created: {new Date(restaurant.created_at).toLocaleDateString()}
+                      Created: {format.date(restaurant.created_at)}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

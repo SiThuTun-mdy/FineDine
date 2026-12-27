@@ -8,8 +8,9 @@ const category = (items: { name: string; special_date: string | null }[]) => ({
 })
 
 describe('todaysSpecials', () => {
-    it('formats the local calendar date', () => {
-        expect(toLocalDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
+    it("uses the restaurant's calendar date, not the viewer's", () => {
+        // 18:00 UTC is already the next day in Yangon (UTC+06:30)
+        expect(toLocalDate(new Date('2026-01-05T18:00:00Z'))).toBe('2026-01-06')
     })
 
     it("adds today's items in a first section and keeps them in their category", () => {

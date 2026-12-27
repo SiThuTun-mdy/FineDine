@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { chargeableOrders, countUnservedOrders, groupByBill } from '@/lib/bill';
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling';
+import { useFormat } from '@/lib/useFormat'
 
 interface Table {
   id: string;
@@ -80,6 +81,7 @@ const orderStatusColors: Record<string, string> = {
 };
 
 export default function StaffDashboard() {
+  const format = useFormat()
   const [tables, setTables] = useState<Table[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -380,7 +382,7 @@ export default function StaffDashboard() {
                               Table {order.table.table_number}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {format.time(order.created_at)}
                             </div>
                           </div>
                         </div>
@@ -458,7 +460,7 @@ export default function StaffDashboard() {
                               Table {order.table.table_number}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {format.time(order.created_at)}
                             </div>
                           </div>
                         </div>

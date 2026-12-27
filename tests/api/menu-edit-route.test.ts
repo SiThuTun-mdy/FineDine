@@ -76,7 +76,7 @@ describe('editing categories and menu items', () => {
         expect(after).toMatchObject({ price: 20, name: before.name, description: before.description })
     })
 
-    it.each([{ name: ' ' }, { price: 0 }, { price: 10000 }, { category_id: 'nope' }])(
+    it.each([{ name: ' ' }, { price: 0 }, { price: 100001 }, { category_id: 'nope' }])(
         'rejects %p',
         async (body) => {
             const response = await put(`/api/menu-items/${own.menuItemId}`, 'restaurant_owner', body)

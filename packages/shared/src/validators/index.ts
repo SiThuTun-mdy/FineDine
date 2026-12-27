@@ -20,6 +20,10 @@ export const signupSchema = z.object({
 // MENU VALIDATORS
 // ============================================================================
 
+/** The most one menu item can cost, in kyat. */
+export const MAX_ITEM_PRICE = 100_000;
+const PRICE_TOO_HIGH = 'Price must be 100,000 Ks or less';
+
 export const categorySchema = z.object({
   name: z.string().trim().min(1, 'Category name is required').max(50, 'Category name must be 50 characters or less'),
   sort_order: z.number().int().min(0).default(0),
@@ -29,7 +33,7 @@ export const categorySchema = z.object({
 export const menuItemSchema = z.object({
   name: z.string().min(1, 'Item name is required'),
   description: z.string().default(''),
-  price: z.number().positive('Price must be positive'),
+  price: z.number().positive('Price must be positive').max(MAX_ITEM_PRICE, PRICE_TOO_HIGH),
   category_id: z.string().uuid('Invalid category ID'),
   image_url: z.string().url().optional().nullable(),
   is_available: z.boolean().default(true),
@@ -41,7 +45,7 @@ export const menuItemDetailsSchema = z
   .object({
     name: z.string().trim().min(1, 'Item name is required').max(100, 'Item name must be 100 characters or less'),
     description: z.string().trim().max(500, 'Description must be 500 characters or less'),
-    price: z.number().positive('Price must be positive').max(9999.99, 'Price must be $9999.99 or less'),
+    price: z.number().positive('Price must be positive').max(MAX_ITEM_PRICE, PRICE_TOO_HIGH),
     category_id: z.string().uuid('Invalid category ID'),
   })
   .partial();

@@ -1,10 +1,10 @@
+import { toRestaurantDate } from '@restaurant-qr/shared'
+
 export const SPECIALS_CATEGORY_ID = 'todays-specials'
 
-// The calendar date in the viewer's local time, as stored in menu_items.special_date
+// The restaurant's calendar date, as stored in menu_items.special_date
 export function toLocalDate(date: Date): string {
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    return `${date.getFullYear()}-${month}-${day}`
+    return toRestaurantDate(date)
 }
 
 interface Category<Item> {

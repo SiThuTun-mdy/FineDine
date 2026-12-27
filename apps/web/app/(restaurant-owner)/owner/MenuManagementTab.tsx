@@ -9,12 +9,15 @@ import { Trash2, Loader2, X, Plus, UtensilsCrossed, Tag, ImagePlus, ChevronDown,
 import Image from 'next/image'
 import EditCategoryForm from './EditCategoryForm'
 import EditMenuItemForm from './EditMenuItemForm'
+import { useFormat } from '@/lib/useFormat'
+import { MAX_ITEM_PRICE, parseDecimalInput } from '@restaurant-qr/shared'
 
 interface Props {
     restaurantId: string
 }
 
 export default function MenuManagementTab({ restaurantId }: Props) {
+    const format = useFormat()
     const [categories, setCategories] = useState<Category[]>([])
     const [items, setItems] = useState<MenuItem[]>([])
     const [newCategoryName, setNewCategoryName] = useState('')
@@ -204,12 +207,13 @@ export default function MenuManagementTab({ restaurantId }: Props) {
             showItemError('Item name must be 100 characters or less')
             return
         }
-        if (!newItemPrice || parseFloat(newItemPrice) <= 0) {
+        const price = parseDecimalInput(newItemPrice)
+        if (price === null || price <= 0) {
             showItemError('Price must be a positive number')
             return
         }
-        if (parseFloat(newItemPrice) > 9999.99) {
-            showItemError('Price must be $9999.99 or less')
+        if (price > MAX_ITEM_PRICE) {
+            showItemError('Price must be 100,000 Ks or less')
             return
         }
         if (!newItemCategoryId) {
@@ -226,7 +230,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
             body: JSON.stringify({
                 restaurant_id: restaurantId,
                 name: newItemName.trim(),
-                price: parseFloat(newItemPrice),
+                price: price,
                 category_id: newItemCategoryId,
                 sort_order: items.length,
             }),
@@ -492,14 +496,12 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 disabled={addingItem}
                             />
                             <Input
-                                type="number"
+                                type="text"
+                                inputMode="decimal"
                                 placeholder="Price"
                                 value={newItemPrice}
                                 onChange={(e) => setNewItemPrice(e.target.value)}
                                 className="w-full sm:w-32 border-gray-200 focus:border-brand-blue focus:ring-brand-blue/20"
-                                min="0"
-                                max="9999.99"
-                                step="0.01"
                                 disabled={addingItem}
                             />
                         </div>
@@ -572,7 +574,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 )}
                                 <div className="flex items-center gap-3 flex-1 min-w-0">
                                     <span className="font-medium text-gray-900 truncate">{item.name}</span>
-                                    <span className="text-sm font-semibold text-brand-blue shrink-0">${item.price.toFixed(2)}</span>
+                                    <span className="text-sm font-semibold text-brand-blue shrink-0">{format.money(item.price)}</span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
                                     <button

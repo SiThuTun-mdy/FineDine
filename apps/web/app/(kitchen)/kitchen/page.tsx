@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useFormat } from '@/lib/useFormat'
 
 interface OrderItem {
   id: string;
@@ -75,6 +76,7 @@ const nextStatusLabel: Record<string, string> = {
 };
 
 export default function KitchenDashboard() {
+  const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -246,7 +248,7 @@ export default function KitchenDashboard() {
                     {/* Time */}
                     <div className="flex items-center gap-2 text-gray-400 text-xs mb-4">
                       <Clock className="h-3.5 w-3.5" />
-                      {new Date(order.created_at).toLocaleTimeString()}
+                      {format.time(order.created_at)}
                     </div>
 
                     {/* Order items */}

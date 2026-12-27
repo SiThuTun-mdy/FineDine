@@ -24,6 +24,7 @@ import {
 import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
+import { useFormat } from '@/lib/useFormat'
 
 interface Order {
   id: string;
@@ -48,6 +49,7 @@ interface DailyStats {
 }
 
 export default function ManagerDashboard() {
+  const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<DailyStats>({
     totalOrders: 0,
@@ -249,7 +251,7 @@ export default function ManagerDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-brand-blue">
-                ${stats.totalRevenue.toFixed(2)}
+                {format.money(stats.totalRevenue)}
               </div>
             </CardContent>
           </Card>
@@ -263,7 +265,7 @@ export default function ManagerDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-brand-blue">
-                ${stats.averageOrderValue.toFixed(2)}
+                {format.money(stats.averageOrderValue)}
               </div>
             </CardContent>
           </Card>
@@ -318,7 +320,7 @@ export default function ManagerDashboard() {
                           Table {order.table.table_number}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {new Date(order.created_at).toLocaleTimeString()}
+                          {format.time(order.created_at)}
                         </div>
                         <div className="text-sm text-gray-500">
                           {order.order_items.length} items
@@ -326,7 +328,7 @@ export default function ManagerDashboard() {
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="font-medium text-brand-blue">
-                          ${orderTotal.toFixed(2)}
+                          {format.money(orderTotal)}
                         </div>
                         <Badge
                           variant={
@@ -390,7 +392,7 @@ export default function ManagerDashboard() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 flex-wrap text-sm text-gray-500">
                     <span>
-                      {new Date(selectedOrder.created_at).toLocaleString()}
+                      {format.dateTime(selectedOrder.created_at)}
                     </span>
                     <Badge
                       variant={
@@ -415,7 +417,7 @@ export default function ManagerDashboard() {
                           <span>
                             {item.quantity}x {item.menu_item.name}
                           </span>
-                          <span>${(item.unit_price * item.quantity).toFixed(2)}</span>
+                          <span>{format.money((item.unit_price * item.quantity))}</span>
                         </div>
                         {item.special_instructions && (
                           <div className="text-xs text-gray-500 italic mt-0.5">
@@ -435,10 +437,8 @@ export default function ManagerDashboard() {
                   <div className="flex justify-between font-bold text-brand-blue pt-1">
                     <span>Total</span>
                     <span>
-                      $
-                      {selectedOrder.order_items
-                        .reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
-                        .toFixed(2)}
+                      {format.money(selectedOrder.order_items
+                        .reduce((sum, item) => sum + item.unit_price * item.quantity, 0))}
                     </span>
                   </div>
                 </div>

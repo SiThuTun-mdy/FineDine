@@ -1,12 +1,15 @@
-# Plan: onboard a new restaurant from one Excel file
+# Plan: create and update restaurants from an Excel file
 
 Status: proposal, nothing implemented. Based on `development` at `a8def2d`.
 
 ## 1. Goal
 
-A system admin (`super_admin`) uploads one `.xlsx` file, checks a preview and confirms. The
-restaurant, its menu, tables and staff invitations are created together, or nothing is. Each person
-sets their own password from an email and can then work, with no further approval step.
+A system admin (`super_admin`) uploads one `.xlsx` file and the image files it names, checks a
+preview and confirms. The upload either **creates** a restaurant or **updates** an existing one. The
+data changes are applied together, or not at all.
+
+A new restaurant stays offline until an owner accepts the invitation. Each person sets their own
+password from an email.
 
 No one other than `super_admin` can see the page or call its API.
 
@@ -34,50 +37,59 @@ Outcome required before this feature ships:
 | Accounts | The function records invitations. Emails are sent after the commit and can be resent. | Supabase Auth cannot join a database transaction. |
 | Approval | The upload is the approval. | A new restaurant has no owner yet who could approve. |
 | Passwords | Never in the file. | They would travel in a spreadsheet. |
-| Scope | Creates new restaurants only. No update or merge. | Keeps "a bad file creates nothing" simple. |
-| Images | Later phase. | See section 8. |
+| Scope | Create a restaurant, or update an existing one from a file exported from it. | Matching rows by ID avoids duplicates and accidental renames. |
+| Go live | Offline until the first owner accepts. | Decided. |
+| Images | In the first release, selected together with the workbook. | See section 8. No zip file, so no unpacking code. |
+| People | One person belongs to one restaurant. | Decided; matches `profiles.restaurant_id`. |
 
 ## 4. Workbook
 
 Row 1 holds the column headers. `*` means required. Unknown sheets are ignored; unknown or missing
 columns are errors. Headers stay in English; cell text may be English or Burmese as described.
+All sheets below except `Instructions` must be present.
 
 | Sheet | Columns | Rules |
 |---|---|---|
 | `Instructions` | none | How to fill in each sheet; template version. |
-| `Restaurant` (one row) | `name*`, `email*`, `phone`, `address`, `description`, `tax_percent`, `default_language` | `tax_percent` 0 to 100 with up to two decimals, stored as a fraction. `default_language` is `en` (default) or `my`. |
-| `Categories` | `name*`, `name_my`, `sort_order` | `name` up to 50 characters, unique ignoring case. `name_my` up to 100. |
-| `MenuItems` | `category*`, `name*`, `name_my`, `price*`, `description`, `description_my`, `available`, `sort_order` | `category` must match a `Categories.name`. `name` up to 100, unique in its category. `name_my` up to 200. `description` up to 500, `description_my` up to 1000. `price` in kyat, above 0 and at most 100,000, up to two decimals. `available` is yes (default) or no. |
-| `Staff` | `email*`, `full_name*`, `role*`, `phone` | `role` is owner, manager, cashier, waiter or kitchen. At least one owner. Email unique in the file and not already registered. |
-| `Tables` (proposed) | `table_number*`, `name`, `capacity` | Positive whole numbers, number unique, capacity defaults to 4. |
+| `Restaurant` (one row) | `name*`, `email*`, `phone`, `address`, `description`, `tax_percent`, `default_language`, `logo_file` | `tax_percent` 0 to 100 with up to two decimals, stored as a fraction. `default_language` is `en` (default) or `my`. |
+| `Categories` | `name*`, `name_my`, `sort_order`, `active` | `name` up to 50 characters, unique ignoring case. `name_my` up to 100. |
+| `MenuItems` | `category*`, `name*`, `name_my`, `price*`, `description`, `description_my`, `available`, `sort_order`, `image_file` | `category` must match a `Categories.name`. `name` up to 100, unique in its category. `name_my` up to 200. `description` up to 500, `description_my` up to 1000. `price` in kyat, above 0 and at most 100,000, up to two decimals. |
+| `Tables` | `table_number*`, `name`, `capacity`, `active` | At least one row. Positive whole numbers, number unique, capacity defaults to 4. |
+| `Staff` | `email*`, `full_name*`, `role*`, `phone` | `role` is owner, manager, cashier, waiter or kitchen. At least one owner. Email unique in the file and not in use by another restaurant. |
 
-Notes:
+Rules across sheets:
 
-- `Staff` covers every role. "Staff" in the request is read as waiter and kitchen.
-- `Tables` goes beyond the request. Without tables there are no QR codes, so guests cannot order.
-- Warn, without blocking, if there is no cashier, waiter or kitchen user.
-- Burmese columns are optional. An empty cell shows the English text, as in the app today. They are
-  stored in `translations` as `{"my": {"name": …, "description": …}}`.
+- **Burmese names are mandatory when `default_language` is `my`**: `name_my` for every category and
+  dish. When it is `en` they are optional and an empty cell shows the English text. Burmese
+  descriptions are always optional. Stored as `{"my": {"name": …, "description": …}}`.
+- `active` and `available` are yes (default) or no.
 - Numbers may be typed with Myanmar digits; reuse the parser in
   `packages/shared/src/utils/localeFormat.ts`.
 - The restaurant name has no Burmese column because the app does not translate it.
+- Warn, without blocking, if there is no cashier, waiter or kitchen user.
 
 Limits: `.xlsx` only, 1 MB, 50 categories, 500 items, 200 tables, 50 staff. Reject `.xls` and
-`.xlsm`. Trim all text. Reject formula cells. Put the template in `apps/web/public/templates/` with
-drop-downs for role, language and yes/no, and one example row per sheet. Example rows use
+`.xlsm`. Trim all text. Reject formula cells. Put the blank template in
+`apps/web/public/templates/` with drop-downs and one example row per sheet. Example rows use
 `example.com`, which the validator rejects.
 
 ## 5. Flow and API
 
-Page `/super-admin/onboard`: download template, choose file, preview, confirm, result.
+Page `/super-admin/onboard`: choose "new restaurant" or an existing one, download the file, choose
+workbook and images, preview, confirm, result.
 
 | Route | Does |
 |---|---|
-| `POST /api/admin/onboarding/preview` | Parses and validates. Writes nothing. Returns counts, rows, errors, warnings and the file's SHA-256. |
-| `POST /api/admin/onboarding/commit` | Takes the file again and the hash. Validates again, calls the function, then sends invitations. |
+| `GET /api/admin/onboarding/export/{restaurantId}` | The current data as a workbook, ready to edit. |
+| `POST /api/admin/onboarding/preview` | Takes the workbook and the list of image names and sizes. Writes nothing. Returns errors, warnings, what will be added or changed, the file's SHA-256 and the restaurant ID to use. |
+| `POST /api/admin/onboarding/commit` | Takes the workbook again, the hash and the uploaded image paths. Validates again, calls the function, then sends invitations. |
 | `POST /api/admin/onboarding/{importId}/resend` | Resends failed or expired invitations. |
 
-The file is not stored. Errors are `{ sheet, row, column, code }`, all collected in one pass, and
+Order on confirm: the browser uploads the images to storage, then calls commit. The database only
+ever points at files that already exist, so a failed import changes no data. Files left behind by a
+failed import are removed by a clean-up step.
+
+The workbook is not stored. Errors are `{ sheet, row, column, code }`, all collected in one pass, and
 downloadable as CSV with cells starting `= + - @` escaped. Confirm stays disabled while any error
 remains.
 
@@ -85,87 +97,137 @@ Code layout, following the existing service pattern:
 
 - `packages/shared/src/validators/onboarding.ts`: Zod schemas. Reuse `MAX_ITEM_PRICE` and the menu
   and table limits so upload and manual entry cannot drift apart.
-- `apps/web/lib/onboarding/`: `parseWorkbook` (cells to raw rows), `validateWorkbook` (pure),
-  `importRestaurant` (service).
+- `apps/web/lib/onboarding/`: `parseWorkbook`, `validateWorkbook` (pure), `diffRestaurant` (pure),
+  `exportWorkbook`, `importRestaurant` (service).
 - Routes stay thin and use the `ok` / `err` response helpers.
+
+`read-excel-file` only reads. The export also needs a writer; `write-excel-file`, by the same author,
+is the candidate, to be checked for advisories before it is added.
 
 All screen text and error messages go into `apps/web/messages/en.json` and `my.json`, keyed by error
 code. Burmese wording needs a developer's check.
+
+### Updating an existing restaurant
+
+The admin exports the restaurant, edits that file and uploads it. The export adds an `id` column to
+each sheet and a `Meta` sheet with the restaurant ID and a version stamp of the data.
+
+| Case | Behaviour |
+|---|---|
+| Row with an `id` | Updates that row. The `id` must belong to this restaurant. |
+| Row without an `id` | Adds a new row. Error if it duplicates an existing name, table number or email. |
+| Existing row missing from the file | Left unchanged. **Upload never deletes.** Use `active` or `available` to hide. |
+| Empty optional cell | Clears that value. |
+| Empty `image_file` or `logo_file` | Keeps the current picture. |
+| `table_number` changed | Refused: printed QR codes use it. Add a new table and deactivate the old one. |
+| Staff: new email | Invited. |
+| Staff: existing person | Name and phone can change. A changed email or role is refused (question 2). |
+| Data changed since the export | Refused; export again. This stops an old file overwriting newer edits. |
+
+The preview lists every addition and change, old value beside new, before anything is applied.
+Changing a price does not affect existing orders, which keep their own unit price. An update never
+changes whether the restaurant is live. The Burmese rule applies to the result, so switching the
+default language to `my` requires Burmese names on every category and dish.
 
 ## 6. Database
 
 New migration:
 
-- `restaurant_imports(id, restaurant_id, uploaded_by, file_sha256 UNIQUE, counts jsonb, created_at)`.
-  The unique hash stops a double click or retry creating a second restaurant.
-- `invites`: add `import_id`, `full_name`, `phone`, `send_status`, `sent_at`, `send_error`.
+- `restaurant_imports(id, restaurant_id, uploaded_by, mode, file_sha256, counts jsonb, changes jsonb,
+  created_at)`, with a unique hash for `create` so a double click cannot make two restaurants. For
+  updates the version stamp does the same job. `changes` keeps the old values for audit.
+- `restaurants.activated_at`: empty until the first owner accepts.
+- `invites`: add `import_id`, `send_status`, `sent_at`, `send_error` (name and phone columns exist).
 - A unique index on `lower(email)` for open invitations.
-- `import_restaurant(...)`: `SECURITY DEFINER`, fixed `search_path`, execution revoked from `PUBLIC`,
-  `anon` and `authenticated`. Checks the actor is an active super admin, inserts everything and raises
-  on any conflict so that all of it rolls back.
+- `import_restaurant(payload, actor)`: `SECURITY DEFINER`, fixed `search_path`, execution revoked
+  from `PUBLIC`, `anon` and `authenticated`. Checks the actor is an active super admin, checks image
+  paths belong to the restaurant's folder, creates or updates, and raises on any conflict so that all
+  of it rolls back.
 - Row-level security on `restaurant_imports`: super admin read only.
 
 The app already builds table QR codes from restaurant and table number.
 
-## 7. Staff accounts
+## 7. Staff accounts and going live
 
-1. The import stores one pending invitation per staff row.
+1. The import stores one pending invitation per new staff row. A new restaurant is saved inactive,
+   so the existing public-menu rules keep it hidden.
 2. The server sends each invitation email and records the result.
 3. The person opens the link, confirms name and phone and sets a password.
 4. The server matches the signed-in email to an open, unexpired invitation and creates the profile
-   with the role and restaurant from that record.
+   with the role and restaurant from that record. The upload is the approval.
+5. When the **first owner** accepts, the server sets `activated_at` and makes the restaurant active.
+   This happens once; later deactivation by a super admin is respected.
+
+The super admin switch for activating restaurants must be disabled until `activated_at` is set, and
+existing restaurants get `activated_at` filled in by the migration. Invitations expire after 7 days,
+so an unaccepted owner invitation needs the resend action.
+
+Invitations sent by an owner from the app keep today's approval step.
 
 Needed alongside:
 
 - **User lookup.** Five staff routes read only the first page of users (50 by default), so people
   beyond it are missed. Look up by invitation or profile ID instead.
-- **Email delivery.** Set up custom SMTP and check its hourly limit against 50 invitations. Set
-  `NEXT_PUBLIC_APP_URL` and the redirect allow list. Send in small batches within the function time
-  limit; unsent rows stay resendable.
+- **Email service: open decision.** Development can use Mailpit. Production needs a provider whose
+  hourly limit covers 50 invitations; choose it before release. Also set `NEXT_PUBLIC_APP_URL` and
+  the redirect allow list, and send in small batches; unsent rows stay resendable.
 - **Email text.** `supabase/templates/invite.html` is already bilingual, but the live template is set
   by hand in the Supabase dashboard.
-- One email can belong to one restaurant only.
 
-## 8. Images (later phase)
+## 8. Images
 
-Pictures embedded in cells are unreliable to read, and fetching image URLs from the server allows
-server-side request forgery. Add `image_file` and `logo_file` columns, let the admin pick the files
-with the workbook, check in the preview that each name has a file, and upload from the browser to the
-`menu-images` and `restaurant-logos` buckets after the import. A failed image does not undo the
-import. Until then, owners add images on the Menu tab.
+The admin selects the image files together with the workbook. `image_file` and `logo_file` hold file
+names; folders and web addresses are not accepted, because fetching addresses from the server allows
+server-side request forgery, and pictures embedded in cells are unreliable to read.
+
+- Preview: every name has a selected file (ignoring case), no two files share a name, unused files
+  are warned about.
+- Allowed: JPEG, PNG and WebP, checked by file content and not only the extension. No SVG. Up to
+  2 MB each.
+- Upload goes from the browser straight to the `menu-images` and `restaurant-logos` buckets, under the
+  restaurant's folder, named by content hash. A retry therefore does not duplicate files, and large
+  uploads avoid the host's request size limit.
+- A replaced picture's old file is removed after a successful import.
 
 ## 9. Tests
 
 | Level | Cases |
 |---|---|
-| Unit | Every rule in section 4; several errors in one file; missing sheet or column; numbers typed as text or in Myanmar digits; price 100,000 accepted and 100,000.01 refused; blank rows; the template passes its own parser. |
-| Database | Nothing is saved after a late failure; duplicate hash; duplicate email; function refused to everyone but the server. |
+| Unit | Every rule in section 4; the difference between file and current data; export then upload changes nothing; Burmese names required for `my`; several errors in one file; missing sheet or column; numbers typed as text or in Myanmar digits; price 100,000 accepted and 100,000.01 refused; blank rows; the template passes its own parser. |
+| Database | Nothing is saved after a late failure, in create and update; duplicate hash; duplicate email; another restaurant's row ID refused; stale export refused; missing rows kept; function refused to everyone but the server. |
+| Activation | Offline before an owner accepts, live after; other roles accepting first does not activate; a deactivated restaurant stays off. |
+| Images | Missing, extra, oversize and mislabelled files; retry after a failed import. |
 | Permissions | The outcomes in section 2. |
 | API | 401 and 403 by role; size and type limits; file changed between preview and confirm; a failed email keeps the data and marks the row. |
-| End to end | Download template, preview with errors, fix, confirm, owner accepts from Mailpit, signs in, guest orders from table 1 in Burmese and English. |
+| End to end | Download template, preview with errors, fix, confirm, owner accepts from Mailpit, signs in, guest sees dish pictures and orders from table 1 in Burmese and English; export, edit a price and a picture, upload. |
 
 ## 10. Delivery order
 
 1. Account permission hardening (section 2). Ships on its own, first.
-2. Template, parser, validator, migration, routes and page.
-3. Invitations, resend and the user lookup fix.
-4. Images.
+2. Create: template, parser, validator, images, migration, routes and page.
+3. Invitations, activation on owner acceptance, resend and the user lookup fix.
+4. Update: export, difference preview and apply.
 
-Each step: branch, review, local tests, migrate, then deploy.
+Steps 2 to 4 together form the first release. Each step: branch, review, local tests, migrate, then
+deploy.
 
-## 11. Open questions
+## 11. Decisions taken and still open
 
-1. Keep the `Tables` sheet? (Proposed: yes, optional.)
-2. Should the restaurant be live at once, or inactive until the first owner accepts? (Proposed: live
-   at once.)
-3. Images in the first release? (Proposed: no.)
-4. Which email service, and what is its sending limit?
-5. Is updating an existing restaurant by upload ever needed?
-6. Must one person work at several restaurants? That needs a membership table.
-7. Should Burmese names be required when `default_language` is `my`? (Proposed: warn only.)
+Decided: the `Tables` sheet is required; a restaurant goes live only after its owner accepts; images
+and update by upload are in the first release; one person belongs to one restaurant; Burmese names
+are mandatory when Burmese is the default language.
+
+Open:
+
+1. Which email service, and what is its sending limit? (Deferred.)
+2. Should upload be able to change a staff member's role or remove them? (Proposed: no; do it in the
+   app.)
+3. Must every dish and the restaurant have a picture, or are pictures optional? (Proposed: optional.)
+4. Should the app's manual menu editing also require Burmese names when Burmese is the default?
+   (Proposed: yes, as a follow-up. Today it does not.)
 
 ## 12. Not verified
 
-`read-excel-file` has not been run in this codebase, including formula detection and how it handles a
+Neither Excel library has been run in this codebase, including formula detection and how it handles a
 small file that expands to a very large one. Live Supabase sign-up, email and redirect settings were
 not read.

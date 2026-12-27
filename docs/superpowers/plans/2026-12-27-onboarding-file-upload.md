@@ -121,7 +121,7 @@ each sheet and a `Meta` sheet with the restaurant ID and a version stamp of the 
 | Empty `image_file` or `logo_file` | Keeps the current picture. |
 | `table_number` changed | Refused: printed QR codes use it. Add a new table and deactivate the old one. |
 | Staff: new email | Invited. |
-| Staff: existing person | Name and phone can change. A changed email or role is refused (question 2). |
+| Staff: existing person | Name and phone can change. A changed email or role is refused. Role changes and removals are done in the app. |
 | Data changed since the export | Refused; export again. This stops an old file overwriting newer edits. |
 
 The preview lists every addition and change, old value beside new, before anything is applied.
@@ -182,6 +182,7 @@ server-side request forgery, and pictures embedded in cells are unreliable to re
 
 - Preview: every name has a selected file (ignoring case), no two files share a name, unused files
   are warned about.
+- Pictures are optional: `image_file` and `logo_file` may be empty.
 - Allowed: JPEG, PNG and WebP, checked by file content and not only the extension. No SVG. Up to
   2 MB each.
 - Upload goes from the browser straight to the `menu-images` and `restaurant-logos` buckets, under the
@@ -213,18 +214,20 @@ deploy.
 
 ## 11. Decisions taken and still open
 
-Decided: the `Tables` sheet is required; a restaurant goes live only after its owner accepts; images
-and update by upload are in the first release; one person belongs to one restaurant; Burmese names
-are mandatory when Burmese is the default language.
+Decided:
 
-Open:
+- The `Tables` sheet is required.
+- A restaurant goes live only after its owner accepts.
+- Images and update by upload are in the first release.
+- One person belongs to one restaurant.
+- Burmese names are mandatory in the upload when Burmese is the default language.
+- Upload cannot change a staff member's role or remove them; that is done in the app.
+- Pictures are optional, for dishes and for the restaurant logo.
 
-1. Which email service, and what is its sending limit? (Deferred.)
-2. Should upload be able to change a staff member's role or remove them? (Proposed: no; do it in the
-   app.)
-3. Must every dish and the restaurant have a picture, or are pictures optional? (Proposed: optional.)
-4. Should the app's manual menu editing also require Burmese names when Burmese is the default?
-   (Proposed: yes, as a follow-up. Today it does not.)
+Follow-up, after the first release: require Burmese names in the app's manual menu editing when
+Burmese is the default language. Today it does not.
+
+Open: which email service to use, and its sending limit. Deferred, to be chosen before release.
 
 ## 12. Not verified
 

@@ -106,6 +106,15 @@
 - **Atomic database functions** for order creation, payment processing, and session locking
 - **Three-layer authorization**: database (RLS) → API (route handlers) → UI (middleware + conditional rendering)
 - **Restaurant-scoped data isolation** — Owner A can never see Owner B's data
+- **Server-assigned roles** — a user's role and restaurant come from an approved invitation, never from data the user sends. Users can edit only their own contact details. See [`CHANGELOG.md`](CHANGELOG.md).
+
+#### How people get a role
+
+| Person | How |
+|--------|-----|
+| Restaurant owner | Invited by a super admin; active as soon as they accept |
+| Other staff | Invited by the owner; active after the owner approves |
+| Super admin | Set in the database by whoever administers it: `UPDATE public.profiles SET role = 'super_admin' WHERE email = '<email>';` |
 
 ---
 
@@ -396,6 +405,7 @@ npm run e2e
 | [`docs/tech-stack.md`](docs/tech-stack.md) | Technology decisions, schema reference, security model, and architecture |
 | [`docs/user-guide.md`](docs/user-guide.md) | User guide: role-based instructions for using the platform |
 | [`order.txt`](order.txt) | Condensed project requirements summary |
+| [`CHANGELOG.md`](CHANGELOG.md) | Notable changes, including steps needed when deploying |
 | [`CLAUDE.md`](CLAUDE.md) | AI-assisted development guidelines and project conventions |
 
 ---

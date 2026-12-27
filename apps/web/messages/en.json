@@ -328,7 +328,7 @@
         "declinedAs": "You declined the invitation to join as {role}",
         "close": "Close",
         "approvedTitle": "You're Approved!",
-        "ownerApproved": "Your restaurant owner has approved your account.",
+        "ownerApproved": "Your account has been approved.",
         "canLogIn": "You can now log in with your email and the password you set.",
         "goToLogin": "Go to Login",
         "waitingApproval": "Waiting for Approval",
@@ -410,6 +410,7 @@
         "REFUNDED": "REFUNDED"
     },
     "errors": {
+        "Your_account_is_not_active_yet_Ask_your_restaurant_owner_to_approve_it": "Your account is not active yet. Ask your restaurant owner to approve it.",
         "A_category_with_this_name_already_exists": "A category with this name already exists",
         "Access_denied_to_this_restaurant": "Access denied to this restaurant",
         "Access_denied": "Access denied",

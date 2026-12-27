@@ -1,6 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canManageAccount, getAccountProfile } from '@/lib/services/staffAccountService'
 
 export async function POST(
     _request: Request,
@@ -56,6 +57,11 @@ export async function POST(
     const existingUser = existingUsers?.users?.find(u => u.email === invite.email)
 
     if (existingUser) {
+        const account = await getAccountProfile(adminClient, existingUser.id)
+        if (!canManageAccount(account, invite.restaurant_id)) {
+            return err('VALIDATION_ERROR', 'This email is already registered', 400)
+        }
+
         // Delete existing auth user to avoid duplicates
         const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUser.id)
         if (deleteError) {

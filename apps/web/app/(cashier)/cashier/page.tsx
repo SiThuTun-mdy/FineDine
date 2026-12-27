@@ -353,7 +353,7 @@ function CashierDashboardContent() {
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('cashierDashboard')}</h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {tr('billsAwaiting', { count: bills.length })}
+                {tr('billsAwaiting', { count: bills.length, shown: format.number(bills.length) })}
               </p>
             </div>
           </div>
@@ -413,7 +413,12 @@ function CashierDashboardContent() {
                               )}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {tr('ordersAndItems', { orders: bill.orders.length, items: itemCount })} •{" "}
+                              {tr('ordersAndItems', {
+                                orders: bill.orders.length,
+                                shownOrders: format.number(bill.orders.length),
+                                items: itemCount,
+                                shownItems: format.number(itemCount),
+                              })} •{" "}
                               {format.time(
                                 firstOrder.created_at,
                               )}
@@ -543,7 +548,7 @@ function CashierDashboardContent() {
                       className="p-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md"
                       role="status"
                     >
-                      {tr('unservedNotice', { count: unservedCount })}
+                      {tr('unservedNotice', { count: unservedCount, shown: format.number(unservedCount) })}
                     </p>
                   )}
 

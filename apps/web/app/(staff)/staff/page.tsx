@@ -427,7 +427,7 @@ export default function StaffDashboard() {
                               {tr('table', { number: format.number(billOrders[0].table.table_number) })}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {tr('ordersOnBill', { count: billOrders.length })}
+                              {tr('ordersOnBill', { count: billOrders.length, shown: format.number(billOrders.length) })}
                             </div>
                           </div>
                         </div>

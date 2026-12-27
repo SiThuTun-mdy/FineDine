@@ -1,6 +1,6 @@
 // Shows an offline page when a navigation fails. Pages and API responses are never
 // cached, so staff never see stale orders or another user's dashboard.
-const CACHE_NAME = 'fine-dine-offline-v1'
+const CACHE_NAME = 'fine-dine-offline-v2'
 const OFFLINE_URL = '/offline.html'
 
 self.addEventListener('install', (event) => {

@@ -188,7 +188,7 @@ export default function KitchenDashboard() {
                 {tr('kitchenDashboard')}
               </h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {tr('activeOrderTotal', { count: orders.length })}
+                {tr('activeOrderTotal', { count: orders.length, shown: format.number(orders.length) })}
               </p>
             </div>
           </div>

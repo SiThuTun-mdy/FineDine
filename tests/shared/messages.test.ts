@@ -7,7 +7,8 @@ function flatten(node: object, prefix = ''): [string, string][] {
     )
 }
 
-const placeholders = (text: string) => (text.match(/\{\w+/g) ?? []).sort()
+// A plural repeats its placeholders in each form, and Burmese has only one form
+const placeholders = (text: string) => Array.from(new Set(text.match(/\{\w+/g) ?? [])).sort()
 
 describe('screen text', () => {
     const english = Object.fromEntries(flatten(en))

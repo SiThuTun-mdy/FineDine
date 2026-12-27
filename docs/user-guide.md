@@ -63,6 +63,17 @@ Cashier processes payment → table released
 
 ---
 
+### 1.3 Language
+
+Fine Dine can be used in **English** or **Burmese (မြန်မာ)**.
+
+- **Switching:** tap the language button (မြန်မာ / English) on the guest menu, the sign-in page or the dashboard header. The choice is remembered on that device.
+- **Default for a restaurant:** the owner picks it under **Menu Management → Default language for guests and staff**. It applies until a person chooses their own.
+- **Menu text:** owners and managers can give each category and dish a Burmese name, and each dish a Burmese description. Anything left empty shows in English. Items without a Burmese name are marked **No Burmese name** in the owner's menu list.
+- **Prices** are in kyat, and numbers can be typed with Myanmar or Western digits. The highest price for a dish is 100,000 Ks.
+
+---
+
 ## 2. Customer Guide
 
 ### 2.1 Getting Started

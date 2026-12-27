@@ -17,6 +17,7 @@
             text-align: center;
             font-family: system-ui, sans-serif;
             color: #05234f;
+            line-height: 1.8;
         }
         a {
             padding: 0.75rem 1.5rem;
@@ -31,7 +32,9 @@
 <body>
     <h1>You are offline</h1>
     <p>Check your connection, then try again.</p>
+    <!-- Shown in both languages: this page is saved ahead of time, before anyone picks one -->
+    <p lang="my">အင်တာနက် ချိတ်ဆက်မှု မရှိပါ။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်ကြိုးစားပါ။</p>
     <!-- An empty href reloads the page that failed to load -->
-    <a href="">Try again</a>
+    <a href="">Try again · <span lang="my">ထပ်ကြိုးစားမည်</span></a>
 </body>
 </html>

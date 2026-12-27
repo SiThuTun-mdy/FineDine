@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { Translations } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface Props {
     initialName: string
@@ -21,6 +23,8 @@ export default function EditCategoryForm({
     onSave,
     onCancel,
 }: Props) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
     const [burmeseName, setBurmeseName] = useState(initialBurmeseName)
     const [name, setName] = useState(initialName)
     const [error, setError] = useState<string | null>(null)
@@ -31,11 +35,11 @@ export default function EditCategoryForm({
         const trimmed = name.trim()
 
         if (!trimmed) {
-            setError('Category name is required')
+            setError(tr('categoryNameRequired'))
             return
         }
         if (otherNames.some((other) => other.toLowerCase() === trimmed.toLowerCase())) {
-            setError('A category with this name already exists')
+            setError(tr('categoryExists'))
             return
         }
 
@@ -54,7 +58,7 @@ export default function EditCategoryForm({
         <form onSubmit={handleSubmit} className="w-full space-y-2">
             <div className="flex gap-2">
                 <Input
-                    aria-label="Category name"
+                    aria-label={tr('categoryName')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     maxLength={50}
@@ -63,15 +67,15 @@ export default function EditCategoryForm({
                     className="flex-1"
                 />
                 <Button type="submit" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save'}
+                    {saving ? tr('saving') : tr('save')}
                 </Button>
                 <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-                    Cancel
+                    {tr('cancel')}
                 </Button>
             </div>
             <Input
-                aria-label="Burmese category name"
-                placeholder="Burmese name (မြန်မာ)"
+                aria-label={tr('burmeseCategoryName')}
+                placeholder={tr('burmeseNamePlaceholder')}
                 lang="my"
                 value={burmeseName}
                 onChange={(e) => setBurmeseName(e.target.value)}
@@ -80,7 +84,7 @@ export default function EditCategoryForm({
             />
             {error && (
                 <p role="alert" className="text-sm text-red-600">
-                    {error}
+                    {say(error)}
                 </p>
             )}
         </form>

@@ -1,16 +1,18 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ServiceResult } from './restaurantService'
+import type { Translations } from '@restaurant-qr/shared'
 
 export interface TopDish {
     menuItemId: string
-    name: string
+        name: string
+    translations?: Translations
     quantity: number
 }
 
 interface OrderItemRow {
     menu_item_id: string
     quantity: number
-    menu_item: { name: string }
+    menu_item: { name: string; translations?: Translations }
 }
 
 const PAGE_SIZE = 1000
@@ -30,7 +32,7 @@ export async function getTopDishes(
         const { data, error } = await client
             .from('order_items')
             .select(
-                'menu_item_id, quantity, menu_item:menu_items(name), order:orders!inner(restaurant_id, status, payment_status, created_at)'
+                'menu_item_id, quantity, menu_item:menu_items(name, translations), order:orders!inner(restaurant_id, status, payment_status, created_at)'
             )
             .eq('order.restaurant_id', restaurantId)
             .gte('order.created_at', since)
@@ -52,6 +54,7 @@ export async function getTopDishes(
                 totals.set(row.menu_item_id, {
                     menuItemId: row.menu_item_id,
                     name: row.menu_item.name,
+                    ...(row.menu_item.translations?.my && { translations: row.menu_item.translations }),
                     quantity: row.quantity,
                 })
             }

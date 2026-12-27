@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react'
 import { menuItemDetailsSchema, parseDecimalInput, type Category, type MenuItem, type MenuItemDetailsInput } from '@restaurant-qr/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface Props {
     item: MenuItem
@@ -14,6 +16,8 @@ interface Props {
 }
 
 export default function EditMenuItemForm({ item, categories, onSave, onCancel }: Props) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
     const [name, setName] = useState(item.name)
     const [description, setDescription] = useState(item.description ?? '')
     const [price, setPrice] = useState(String(item.price))
@@ -53,7 +57,7 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
         <form onSubmit={handleSubmit} noValidate className="w-full space-y-2">
             <div className="flex flex-col sm:flex-row gap-2">
                 <Input
-                    aria-label="Item name"
+                    aria-label={tr('itemName')}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     maxLength={100}
@@ -62,7 +66,7 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                     className="flex-1"
                 />
                 <Input
-                    aria-label="Price"
+                    aria-label={tr('price')}
                     type="text"
                     inputMode="decimal"
                     value={price}
@@ -72,18 +76,18 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                 />
             </div>
             <Input
-                aria-label="Description"
-                placeholder="Description"
+                aria-label={tr('description')}
+                placeholder={tr('description')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={500}
                 disabled={saving}
             />
             <fieldset className="space-y-2 rounded-xl border border-gray-200 p-3">
-                <legend className="px-1 text-xs text-gray-500">Burmese (shown to guests reading in Burmese)</legend>
+                <legend className="px-1 text-xs text-gray-500">{tr('burmeseLegend')}</legend>
                 <Input
-                    aria-label="Burmese item name"
-                    placeholder="Burmese name (မြန်မာ)"
+                    aria-label={tr('burmeseItemName')}
+                    placeholder={tr('burmeseNamePlaceholder')}
                     lang="my"
                     value={burmese.name}
                     onChange={(e) => setBurmese({ ...burmese, name: e.target.value })}
@@ -91,8 +95,8 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                     disabled={saving}
                 />
                 <Input
-                    aria-label="Burmese description"
-                    placeholder="Burmese description"
+                    aria-label={tr('burmeseDescription')}
+                    placeholder={tr('burmeseDescription')}
                     lang="my"
                     value={burmese.description}
                     onChange={(e) => setBurmese({ ...burmese, description: e.target.value })}
@@ -101,7 +105,7 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
                 />
             </fieldset>
             <select
-                aria-label="Category"
+                aria-label={tr('category')}
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 disabled={saving}
@@ -115,15 +119,15 @@ export default function EditMenuItemForm({ item, categories, onSave, onCancel }:
             </select>
             {error && (
                 <p role="alert" className="text-sm text-red-600">
-                    {error}
+                    {say(error)}
                 </p>
             )}
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-                    Cancel
+                    {tr('cancel')}
                 </Button>
                 <Button type="submit" disabled={saving}>
-                    {saving ? 'Saving...' : 'Save'}
+                    {saving ? tr('saving') : tr('save')}
                 </Button>
             </div>
         </form>

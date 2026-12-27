@@ -30,4 +30,10 @@ describe('screen text', () => {
 
         expect(Object.values(burmese).filter((text) => zawgyiOnly.test(text))).toEqual([])
     })
+
+    it('keys each server message by its English text, which is how screens look it up', () => {
+        for (const [key, text] of Object.entries(en.errors)) {
+            expect(key).toBe(text.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, ''))
+        }
+    })
 })

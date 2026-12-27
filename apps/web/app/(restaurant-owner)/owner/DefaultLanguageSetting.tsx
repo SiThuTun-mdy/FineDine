@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Locale } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
 
 interface Props {
     restaurantId: string
@@ -11,6 +12,7 @@ interface Props {
 
 /** The language guests and staff see until they choose one themselves. */
 export default function DefaultLanguageSetting({ restaurantId, initialLocale }: Props) {
+    const tr = useTranslations('app')
     const [locale, setLocale] = useState(initialLocale)
     const [message, setMessage] = useState<string | null>(null)
     const router = useRouter()
@@ -28,18 +30,18 @@ export default function DefaultLanguageSetting({ restaurantId, initialLocale }: 
 
         if (!res.ok) {
             setLocale(previous)
-            setMessage('Could not save the language')
+            setMessage(tr('languageSaveFailed'))
             return
         }
 
-        setMessage('Saved')
+        setMessage(tr('saved'))
         router.refresh()
     }
 
     return (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-3 text-sm">
             <label htmlFor="default-language" className="font-medium text-gray-700">
-                Default language for guests and staff
+                {tr('defaultLanguage')}
             </label>
             <select
                 id="default-language"

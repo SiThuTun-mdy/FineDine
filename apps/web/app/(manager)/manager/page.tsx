@@ -25,6 +25,9 @@ import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
+import { localizedText } from '@restaurant-qr/shared'
 
 interface Order {
   id: string;
@@ -49,6 +52,9 @@ interface DailyStats {
 }
 
 export default function ManagerDashboard() {
+  const tr = useTranslations('app');
+  const tStatus = useTranslations('statusCode');
+  const say = useServerMessage();
   const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<DailyStats>({
@@ -72,7 +78,7 @@ export default function ManagerDashboard() {
 
     if (!response.ok) {
       const { error } = await response.json();
-      setDetailError(error?.message ?? 'Failed to load order details');
+      setDetailError(error?.message ?? tr('loadOrderFailed'));
       setDetailLoading(false);
       return;
     }
@@ -192,8 +198,8 @@ export default function ManagerDashboard() {
               <BarChart3 className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">Manager Dashboard</h1>
-              <p className="text-sm text-white/60 mt-0.5">Today&apos;s performance at a glance</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('managerDashboard')}</h1>
+              <p className="text-sm text-white/60 mt-0.5">{tr('performanceToday')}</p>
             </div>
           </div>
         </div>
@@ -204,47 +210,47 @@ export default function ManagerDashboard() {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Orders</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalOrders')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <Clock className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-blue">{stats.totalOrders}</div>
+              <div className="text-2xl font-bold text-brand-blue">{format.number(stats.totalOrders)}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Completed</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('completed')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-emerald-100 text-emerald-600 shrink-0">
                 <CheckCircle className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-emerald-600">
-                {stats.completedOrders}
+                {format.number(stats.completedOrders)}
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Active</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('active')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-orange/10 text-brand-orange shrink-0">
                 <AlertCircle className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-brand-orange">
-                {stats.activeOrders}
+                {format.number(stats.activeOrders)}
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Revenue</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('revenue')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <CreditCard className="h-4 w-4" />
               </div>
@@ -258,7 +264,7 @@ export default function ManagerDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Avg Order</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('avgOrder')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <TrendingUp className="h-4 w-4" />
               </div>
@@ -282,14 +288,14 @@ export default function ManagerDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-brand-blue">
               <Receipt className="h-5 w-5" />
-              Today&apos;s Orders
+              {tr('todaysOrders')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {orders.length === 0 ? (
               <div className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                 <Receipt className="h-8 w-8 text-gray-300" />
-                No orders today
+                {tr('noOrdersToday')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -317,13 +323,13 @@ export default function ManagerDashboard() {
                           <Receipt className="h-4 w-4" />
                         </div>
                         <div className="font-medium">
-                          Table {order.table.table_number}
+                          {tr('table', { number: format.number(order.table.table_number) })}
                         </div>
                         <div className="text-sm text-gray-500">
                           {format.time(order.created_at)}
                         </div>
                         <div className="text-sm text-gray-500">
-                          {order.order_items.length} items
+                          {tr('itemCount', { count: format.number(order.order_items.length) })}
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
@@ -335,7 +341,7 @@ export default function ManagerDashboard() {
                             order.status === 'COMPLETED' ? 'default' : 'secondary'
                           }
                         >
-                          {order.status}
+                          {tStatus(order.status)}
                         </Badge>
                         <Badge
                           variant={
@@ -344,7 +350,7 @@ export default function ManagerDashboard() {
                               : 'destructive'
                           }
                         >
-                          {order.payment_status}
+                          {tStatus(order.payment_status)}
                         </Badge>
                       </div>
                     </div>
@@ -376,7 +382,7 @@ export default function ManagerDashboard() {
                 className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md"
                 role="alert"
               >
-                {detailError}
+                {say(detailError)}
               </div>
             )}
 
@@ -384,7 +390,7 @@ export default function ManagerDashboard() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    Table {selectedOrder.table.table_number}
+                    {tr('table', { number: format.number(selectedOrder.table.table_number) })}
                     {selectedOrder.table.name && ` — ${selectedOrder.table.name}`}
                   </DialogTitle>
                 </DialogHeader>
@@ -399,14 +405,14 @@ export default function ManagerDashboard() {
                         selectedOrder.status === 'COMPLETED' ? 'default' : 'secondary'
                       }
                     >
-                      {selectedOrder.status}
+                      {tStatus(selectedOrder.status)}
                     </Badge>
                     <Badge
                       variant={
                         selectedOrder.payment_status === 'PAID' ? 'default' : 'destructive'
                       }
                     >
-                      {selectedOrder.payment_status}
+                      {tStatus(selectedOrder.payment_status)}
                     </Badge>
                   </div>
 
@@ -415,7 +421,7 @@ export default function ManagerDashboard() {
                       <div key={item.id} className="text-sm">
                         <div className="flex justify-between">
                           <span>
-                            {item.quantity}x {item.menu_item.name}
+                            {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
                           </span>
                           <span>{format.money((item.unit_price * item.quantity))}</span>
                         </div>
@@ -435,7 +441,7 @@ export default function ManagerDashboard() {
                   )}
 
                   <div className="flex justify-between font-bold text-brand-blue pt-1">
-                    <span>Total</span>
+                    <span>{tr('total')}</span>
                     <span>
                       {format.money(selectedOrder.order_items
                         .reduce((sum, item) => sum + item.unit_price * item.quantity, 0))}

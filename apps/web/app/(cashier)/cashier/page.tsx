@@ -23,6 +23,10 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useFormat } from '@/lib/useFormat'
 import { parseDecimalInput } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
+import { localizedText } from '@restaurant-qr/shared'
+import type { Translations } from '@restaurant-qr/shared'
 
 const orderStatusColors: Record<string, string> = {
   PENDING: "bg-yellow-100 text-yellow-800",
@@ -52,6 +56,7 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   menu_item: {
+    translations?: Translations;
     name: string;
   };
 }
@@ -90,6 +95,9 @@ interface RefundTarget {
 }
 
 function CashierDashboardContent() {
+  const tr = useTranslations('app');
+  const tStatus = useTranslations('statusCode');
+  const say = useServerMessage();
   const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
@@ -135,7 +143,7 @@ function CashierDashboardContent() {
           id,
           quantity,
           unit_price,
-          menu_item:menu_items(name)
+          menu_item:menu_items(name, translations)
         )
       `,
       )
@@ -280,7 +288,7 @@ function CashierDashboardContent() {
 
     if (!response.ok) {
       const { error } = await response.json();
-      setErrorMessage(error?.message ?? "Failed to process payment");
+      setErrorMessage(error?.message ?? tr('paymentFailed'));
       setProcessing(false);
       // The bill may have changed, e.g. a new order was added
       fetchOrders();
@@ -300,7 +308,7 @@ function CashierDashboardContent() {
   const submitRefund = async () => {
     if (!refundTarget) return;
     if (refundReason.trim().length === 0) {
-      setRefundError("A refund reason is required.");
+      setRefundError(tr('refundReasonRequired'));
       return;
     }
 
@@ -313,7 +321,7 @@ function CashierDashboardContent() {
 
     if (!response.ok) {
       const { error } = await response.json();
-      setRefundError(error?.message ?? "Failed to process refund");
+      setRefundError(error?.message ?? tr('refundFailed'));
       setRefunding(false);
       return;
     }
@@ -343,9 +351,9 @@ function CashierDashboardContent() {
               <CreditCard className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">Cashier Dashboard</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('cashierDashboard')}</h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {bills.length} bill{bills.length !== 1 ? "s" : ""} awaiting payment
+                {tr('billsAwaiting', { count: bills.length })}
               </p>
             </div>
           </div>
@@ -358,7 +366,7 @@ function CashierDashboardContent() {
             className="mb-6 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md"
             role="alert"
           >
-            {errorMessage}
+            {say(errorMessage)}
           </div>
         )}
 
@@ -366,14 +374,14 @@ function CashierDashboardContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-brand-blue">
               <Receipt className="h-5 w-5" />
-              Pending Payments
+              {tr('pendingPayments')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {bills.length === 0 ? (
               <div className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                 <Receipt className="h-8 w-8 text-gray-300" />
-                No bills awaiting payment
+                {tr('noBillsAwaiting')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -397,7 +405,7 @@ function CashierDashboardContent() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {firstOrder.table.table_number}
+                              {tr('table', { number: format.number(firstOrder.table.table_number) })}
                               {firstOrder.table.name && (
                                 <span className="text-sm text-gray-500 ml-2">
                                   ({firstOrder.table.name})
@@ -405,9 +413,7 @@ function CashierDashboardContent() {
                               )}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {bill.orders.length} order
-                              {bill.orders.length !== 1 ? "s" : ""} •{" "}
-                              {itemCount} items •{" "}
+                              {tr('ordersAndItems', { orders: bill.orders.length, items: itemCount })} •{" "}
                               {format.time(
                                 firstOrder.created_at,
                               )}
@@ -426,7 +432,7 @@ function CashierDashboardContent() {
                               orderStatusColors[waiting > 0 ? "PREPARING" : "READY"]
                             }
                           >
-                            {waiting > 0 ? `${waiting} NOT READY` : "READY"}
+                            {waiting > 0 ? tr('notReadyCount', { count: format.number(waiting) }) : tr('readyBadge')}
                           </Badge>
                         </div>
                       </div>
@@ -453,8 +459,7 @@ function CashierDashboardContent() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    Payment Summary — Table{" "}
-                    {selectedBill.orders[0].table.table_number}
+                    {tr('paymentSummary', { number: format.number(selectedBill.orders[0].table.table_number) })}
                   </DialogTitle>
                 </DialogHeader>
 
@@ -465,17 +470,17 @@ function CashierDashboardContent() {
                         <div key={order.id} className="space-y-1">
                           <div className="flex items-center justify-between text-gray-500">
                             <span>
-                              Order {idx + 1} •{" "}
+                              {tr('orderNumber', { number: format.number(idx + 1) })} •{" "}
                               {format.time(order.created_at)}
                             </span>
                             <Badge className={orderStatusColors[order.status]}>
-                              {order.status}
+                              {tStatus(order.status)}
                             </Badge>
                           </div>
                           {order.order_items.map((item) => (
                             <div key={item.id} className="flex justify-between">
                               <span>
-                                {item.quantity}x {item.menu_item.name}
+                                {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
                               </span>
                               <span>
                                 {format.money((item.unit_price * item.quantity))}
@@ -489,7 +494,7 @@ function CashierDashboardContent() {
 
                   <div className="space-y-1">
                     <label htmlFor="discount" className="text-sm font-medium">
-                      Discount (Ks)
+                      {tr('discountKs')}
                     </label>
                     <Input
                       id="discount"
@@ -505,14 +510,14 @@ function CashierDashboardContent() {
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span>Subtotal</span>
+                      <span>{tr('subtotal')}</span>
                       <span>
                         {format.money(summary.subtotal)}
                       </span>
                     </div>
                     {summary.discount > 0 && (
                       <div className="flex justify-between text-sm text-green-700">
-                        <span>Discount</span>
+                        <span>{tr('discount')}</span>
                         <span>
                           -
                           {format.money(summary.discount)}
@@ -520,13 +525,13 @@ function CashierDashboardContent() {
                       </div>
                     )}
                     <div className="flex justify-between text-sm">
-                      <span>Tax ({format.number((taxRate ?? 0) * 100, 1)}%)</span>
+                      <span>{tr('taxRate', { rate: format.number((taxRate ?? 0) * 100, 1) })}</span>
                       <span>
                         {format.money(summary.tax)}
                       </span>
                     </div>
                     <div className="flex justify-between font-bold text-lg pt-2 border-t">
-                      <span>Total</span>
+                      <span>{tr('total')}</span>
                       <span className="text-brand-blue">
                         {format.money(summary.total)}
                       </span>
@@ -538,9 +543,7 @@ function CashierDashboardContent() {
                       className="p-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md"
                       role="status"
                     >
-                      {unservedCount} order{unservedCount !== 1 ? "s" : ""} on
-                      this bill {unservedCount !== 1 ? "are" : "is"} not ready
-                      yet. Payment opens when every order is ready.
+                      {tr('unservedNotice', { count: unservedCount })}
                     </p>
                   )}
 
@@ -549,7 +552,7 @@ function CashierDashboardContent() {
                       className="p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md"
                       role="alert"
                     >
-                      {errorMessage}
+                      {say(errorMessage)}
                     </p>
                   )}
 
@@ -560,7 +563,7 @@ function CashierDashboardContent() {
                       disabled={processing || unservedCount > 0}
                     >
                       <DollarSign className="h-4 w-4 mr-2" />
-                      Cash
+                      {tr('cash')}
                     </Button>
                     <Button
                       className="w-full"
@@ -569,7 +572,7 @@ function CashierDashboardContent() {
                       disabled={processing || unservedCount > 0}
                     >
                       <CreditCard className="h-4 w-4 mr-2" />
-                      Card
+                      {tr('card')}
                     </Button>
                     <Button
                       className="w-full"
@@ -578,7 +581,7 @@ function CashierDashboardContent() {
                       disabled={processing || unservedCount > 0}
                     >
                       <Smartphone className="h-4 w-4 mr-2" />
-                      Digital Wallet
+                      {tr('wallet')}
                     </Button>
                   </div>
                 </div>
@@ -602,7 +605,7 @@ function CashierDashboardContent() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    Refund Table {refundTarget.tableNumber} — {format.money(refundTarget.amount)}
+                    {tr('refundTable', { number: format.number(refundTarget.tableNumber), amount: format.money(refundTarget.amount) })}
                   </DialogTitle>
                 </DialogHeader>
 
@@ -612,13 +615,13 @@ function CashierDashboardContent() {
                       htmlFor="refund-reason"
                       className="text-sm font-medium"
                     >
-                      Reason
+                      {tr('reasonLabel')}
                     </label>
                     <Input
                       id="refund-reason"
                       value={refundReason}
                       onChange={(e) => setRefundReason(e.target.value)}
-                      placeholder="e.g. wrong order delivered"
+                      placeholder={tr('reasonExample')}
                     />
                   </div>
 
@@ -627,7 +630,7 @@ function CashierDashboardContent() {
                       className="p-3 text-sm text-red-600 bg-red-50 rounded-md"
                       role="alert"
                     >
-                      {refundError}
+                      {say(refundError)}
                     </div>
                   )}
 
@@ -641,14 +644,14 @@ function CashierDashboardContent() {
                       }}
                       disabled={refunding}
                     >
-                      Cancel
+                      {tr('cancel')}
                     </Button>
                     <Button
                       variant="destructive"
                       onClick={submitRefund}
                       disabled={refunding}
                     >
-                      {refunding ? "Processing..." : "Confirm Refund"}
+                      {refunding ? tr('processing') : tr('confirmRefund')}
                     </Button>
                   </div>
                 </div>
@@ -661,14 +664,14 @@ function CashierDashboardContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-brand-blue">
               <History className="h-5 w-5" />
-              Recent Payments
+              {tr('recentPayments')}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {recentPayments.length === 0 ? (
               <div className="py-6 text-center text-gray-500 flex flex-col items-center gap-2">
                 <History className="h-6 w-6 text-gray-300" />
-                No recent payments
+                {tr('noRecentPayments')}
               </div>
             ) : (
               <div className="space-y-2">
@@ -687,16 +690,16 @@ function CashierDashboardContent() {
                         <span className="flex items-center justify-center h-7 w-7 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
                           <DollarSign className="h-3.5 w-3.5" />
                         </span>
-                        Table {payment.order.table.table_number} — {format.money(Number(payment.total_amount))}
+                        {tr('tablePayment', { number: format.number(payment.order.table.table_number), amount: format.money(Number(payment.total_amount)) })}
                         {payment.payment_status === "REFUNDED" && (
                           <Badge className={paymentStatusColors["REFUNDED"]}>
-                            Refunded
+                            {tr('refunded')}
                           </Badge>
                         )}
                       </span>
                       {refundReason && (
                         <span className="text-xs text-gray-500 pl-9">
-                          Reason: {refundReason}
+                          {tr('reasonIs', { reason: refundReason })}
                         </span>
                       )}
                     </span>
@@ -714,7 +717,7 @@ function CashierDashboardContent() {
                           setRefundError(null);
                         }}
                       >
-                        Refund
+                        {tr('refund')}
                       </Button>
                     )}
                   </div>

@@ -12,12 +12,16 @@ import EditMenuItemForm from './EditMenuItemForm'
 import { useFormat } from '@/lib/useFormat'
 import { MAX_ITEM_PRICE, parseDecimalInput } from '@restaurant-qr/shared'
 import type { Translations } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface Props {
     restaurantId: string
 }
 
 export default function MenuManagementTab({ restaurantId }: Props) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
     const format = useFormat()
     const [categories, setCategories] = useState<Category[]>([])
     const [items, setItems] = useState<MenuItem[]>([])
@@ -67,9 +71,9 @@ export default function MenuManagementTab({ restaurantId }: Props) {
     const parseError = async (res: Response): Promise<string> => {
         try {
             const body = await res.json()
-            return body?.error?.message || body?.message || `Request failed (${res.status})`
+            return body?.error?.message || body?.message || tr('requestFailed', { status: res.status })
         } catch {
-            return `Request failed (${res.status})`
+            return tr('requestFailed', { status: res.status })
         }
     }
 
@@ -112,14 +116,14 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         translations?.my?.name ? (
             <span lang="my" className="text-xs text-gray-500 truncate">{translations.my.name}</span>
         ) : (
-            <span className="text-xs text-amber-600 shrink-0">No Burmese name</span>
+            <span className="text-xs text-amber-600 shrink-0">{tr('noBurmeseName')}</span>
         )
 
     const handleEditCategory = async (categoryId: string, name: string, translations?: Translations) => {
         const failure = await saveChanges(`/api/categories/${categoryId}`, { name, translations })
         if (!failure) {
             setEditingCategoryId(null)
-            showCategorySuccess('Category updated successfully')
+            showCategorySuccess(tr('categoryUpdated'))
         }
         return failure
     }
@@ -128,24 +132,24 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         const failure = await saveChanges(`/api/menu-items/${itemId}`, details)
         if (!failure) {
             setEditingItemId(null)
-            showItemSuccess('Menu item updated successfully')
+            showItemSuccess(tr('itemUpdated'))
         }
         return failure
     }
 
     const handleAddCategory = async () => {
         if (!newCategoryName.trim()) {
-            showCategoryError('Category name is required')
+            showCategoryError(tr('categoryNameRequired'))
             return
         }
 
         if (categories.some(c => c.name.toLowerCase() === newCategoryName.trim().toLowerCase())) {
-            showCategoryError('A category with this name already exists')
+            showCategoryError(tr('categoryExists'))
             return
         }
 
         if (newCategoryName.trim().length > 50) {
-            showCategoryError('Category name must be 50 characters or less')
+            showCategoryError(tr('categoryNameTooLong'))
             return
         }
 
@@ -173,7 +177,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         setCategoryError(null)
         await fetchMenu()
         setAddingCategory(false)
-        showCategorySuccess('Category added successfully')
+        showCategorySuccess(tr('categoryAdded'))
     }
 
     const openDeleteModal = (category: Category) => {
@@ -204,29 +208,29 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         await fetchMenu()
         setDeletingCategoryId(null)
         setCategoryToDelete(null)
-        showCategorySuccess('Category deleted successfully')
+        showCategorySuccess(tr('categoryDeleted'))
     }
 
     const handleAddItem = async () => {
         if (!newItemName.trim()) {
-            showItemError('Item name is required')
+            showItemError(tr('itemNameRequired'))
             return
         }
         if (newItemName.trim().length > 100) {
-            showItemError('Item name must be 100 characters or less')
+            showItemError(tr('itemNameTooLong'))
             return
         }
         const price = parseDecimalInput(newItemPrice)
         if (price === null || price <= 0) {
-            showItemError('Price must be a positive number')
+            showItemError(tr('pricePositive'))
             return
         }
         if (price > MAX_ITEM_PRICE) {
-            showItemError('Price must be 100,000 Ks or less')
+            showItemError(tr('priceTooHigh'))
             return
         }
         if (!newItemCategoryId) {
-            showItemError('Please select a category')
+            showItemError(tr('selectCategoryError'))
             return
         }
 
@@ -258,7 +262,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         setItemError(null)
         await fetchMenu()
         setAddingItem(false)
-        showItemSuccess('Menu item added successfully')
+        showItemSuccess(tr('itemAdded'))
     }
 
     const handleToggleAvailability = async (item: MenuItem) => {
@@ -276,7 +280,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
 
         setItemError(null)
         fetchMenu()
-        showItemSuccess(`Item marked as ${!item.is_available ? 'available' : 'unavailable'}`)
+        showItemSuccess(tr(item.is_available ? 'markedUnavailable' : 'markedAvailable'))
     }
 
     const handleDeleteItem = async (itemId: string) => {
@@ -297,7 +301,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         setItemError(null)
         await fetchMenu()
         setDeletingItemId(null)
-        showItemSuccess('Menu item deleted successfully')
+        showItemSuccess(tr('itemDeleted'))
     }
 
     const uploadItemImage = async (itemId: string, file: File) => {
@@ -320,7 +324,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         const publicUrl = uploadData?.publicUrl
 
         if (!publicUrl) {
-            showItemError('Failed to get image URL')
+            showItemError(tr('imageUrlFailed'))
             setUploadingItemId(null)
             return
         }
@@ -341,7 +345,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         setItemError(null)
         setUploadingItemId(null)
         fetchMenu()
-        showItemSuccess('Image uploaded successfully')
+        showItemSuccess(tr('imageUploaded'))
     }
 
     return (
@@ -360,17 +364,16 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                         <div className="flex items-center justify-center h-12 w-12 rounded-full bg-red-100 text-red-600 mx-auto mb-4">
                             <Trash2 className="h-6 w-6" />
                         </div>
-                        <h3 className="text-lg font-semibold text-center mb-2">Delete Category</h3>
+                        <h3 className="text-lg font-semibold text-center mb-2">{tr('deleteCategory')}</h3>
                         <p className="text-gray-500 text-center mb-6">
-                            Are you sure you want to delete &ldquo;{categoryToDelete?.name}&rdquo;?
-                            This action cannot be undone.
+                            {tr('deleteCategoryConfirm', { name: categoryToDelete?.name ?? '' })}
                         </p>
                         <div className="flex gap-3">
                             <Button variant="outline" onClick={() => setDeleteModalOpen(false)} className="flex-1">
-                                Cancel
+                                {tr('cancel')}
                             </Button>
                             <Button variant="destructive" onClick={handleDeleteCategory} className="flex-1">
-                                Delete
+                                {tr('delete')}
                             </Button>
                         </div>
                     </div>
@@ -384,24 +387,24 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                         <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brand-blue/10 text-brand-blue">
                             <Tag className="h-4 w-4" />
                         </div>
-                        <h3 className="text-base font-semibold text-gray-900">Categories</h3>
-                        <span className="text-xs text-gray-400 ml-auto">{categories.length} total</span>
+                        <h3 className="text-base font-semibold text-gray-900">{tr('categories')}</h3>
+                        <span className="text-xs text-gray-400 ml-auto">{tr('totalCount', { count: format.number(categories.length) })}</span>
                     </div>
 
                     {categoryError && (
                         <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
-                            {categoryError}
+                            {say(categoryError)}
                         </div>
                     )}
                     {categorySuccess && (
                         <div className="mb-4 p-3 bg-emerald-50 text-emerald-700 rounded-xl text-sm border border-emerald-100">
-                            {categorySuccess}
+                            {say(categorySuccess)}
                         </div>
                     )}
 
                     <div className="flex gap-2 mb-4">
                         <Input
-                            placeholder="New category name"
+                            placeholder={tr('newCategoryName')}
                             value={newCategoryName}
                             onChange={(e) => setNewCategoryName(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && !addingCategory && handleAddCategory()}
@@ -447,7 +450,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 <div className="flex items-center gap-1">
                                 <button
                                     onClick={() => setEditingCategoryId(cat.id)}
-                                    aria-label={`Edit category ${cat.name}`}
+                                    aria-label={tr('editCategoryLabel', { name: cat.name })}
                                     className="text-gray-400 hover:text-brand-blue transition-all p-1 rounded-lg hover:bg-brand-blue/5"
                                 >
                                     <Pencil className="h-4 w-4" />
@@ -468,7 +471,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                             )
                         )}
                         {categories.length === 0 && (
-                            <p className="text-sm text-gray-400 text-center py-4">No categories yet</p>
+                            <p className="text-sm text-gray-400 text-center py-4">{tr('noCategories')}</p>
                         )}
                     </div>
                 </CardContent>
@@ -481,25 +484,25 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                         <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brand-orange/10 text-brand-orange">
                             <UtensilsCrossed className="h-4 w-4" />
                         </div>
-                        <h3 className="text-base font-semibold text-gray-900">Menu Items</h3>
-                        <span className="text-xs text-gray-400 ml-auto">{items.length} total</span>
+                        <h3 className="text-base font-semibold text-gray-900">{tr('menuItems')}</h3>
+                        <span className="text-xs text-gray-400 ml-auto">{tr('totalCount', { count: format.number(items.length) })}</span>
                     </div>
 
                     {itemError && (
                         <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
-                            {itemError}
+                            {say(itemError)}
                         </div>
                     )}
                     {itemSuccess && (
                         <div className="mb-4 p-3 bg-emerald-50 text-emerald-700 rounded-xl text-sm border border-emerald-100">
-                            {itemSuccess}
+                            {say(itemSuccess)}
                         </div>
                     )}
 
                     <div className="space-y-3 mb-4">
                         <div className="flex flex-col sm:flex-row gap-3">
                             <Input
-                                placeholder="Item name"
+                                placeholder={tr('itemName')}
                                 value={newItemName}
                                 onChange={(e) => setNewItemName(e.target.value)}
                                 className="flex-1 min-w-[150px] border-gray-200 focus:border-brand-blue focus:ring-brand-blue/20"
@@ -509,7 +512,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                             <Input
                                 type="text"
                                 inputMode="decimal"
-                                placeholder="Price"
+                                placeholder={tr('price')}
                                 value={newItemPrice}
                                 onChange={(e) => setNewItemPrice(e.target.value)}
                                 className="w-full sm:w-32 border-gray-200 focus:border-brand-blue focus:ring-brand-blue/20"
@@ -529,7 +532,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     } hover:border-gray-300 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/10`}
                                     disabled={addingItem}
                                 >
-                                    <option value="">Select category</option>
+                                    <option value="">{tr('selectCategory')}</option>
                                     {categories.map((cat) => (
                                         <option key={cat.id} value={cat.id}>
                                             {cat.name}
@@ -597,11 +600,11 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                                 : 'bg-red-100 text-red-700 hover:bg-red-200'
                                         }`}
                                     >
-                                        {item.is_available ? 'Available' : 'Unavailable'}
+                                        {item.is_available ? tr('available') : tr('unavailable')}
                                     </button>
                                     <button
                                         onClick={() => setEditingItemId(item.id)}
-                                        aria-label={`Edit ${item.name}`}
+                                        aria-label={tr('editItemLabel', { name: item.name })}
                                         className="text-gray-400 hover:text-brand-blue transition-colors p-1.5 rounded-lg hover:bg-brand-blue/5"
                                     >
                                         <Pencil className="h-4 w-4" />
@@ -638,7 +641,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                             )
                         )}
                         {items.length === 0 && (
-                            <p className="text-sm text-gray-400 text-center py-4">No menu items yet</p>
+                            <p className="text-sm text-gray-400 text-center py-4">{tr('noMenuItems')}</p>
                         )}
                     </div>
                 </CardContent>

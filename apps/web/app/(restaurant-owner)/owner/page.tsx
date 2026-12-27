@@ -19,6 +19,8 @@ import TableManagementTab from './TableManagementTab';
 import StaffManagementTab from './StaffManagementTab';
 import { useFormat } from '@/lib/useFormat'
 import DefaultLanguageSetting from './DefaultLanguageSetting'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface Restaurant {
   id: string;
@@ -41,6 +43,8 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 export default function OwnerDashboard() {
+  const tr = useTranslations('app');
+  const say = useServerMessage();
   const format = useFormat()
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
@@ -127,9 +131,9 @@ export default function OwnerDashboard() {
   const parseError = async (res: Response): Promise<string> => {
     try {
       const body = await res.json();
-      return body?.error?.message || body?.message || `Upload failed (${res.status})`;
+      return body?.error?.message || body?.message || tr('uploadFailed', { status: res.status });
     } catch {
-      return `Upload failed (${res.status})`;
+      return tr('uploadFailed', { status: res.status });
     }
   };
 
@@ -143,13 +147,13 @@ export default function OwnerDashboard() {
 
     // Validate file type
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setErrorMessage('Please upload a PNG, JPG, or WebP image');
+      setErrorMessage(tr('imageTypes'));
       return;
     }
 
     // Validate file size
     if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage('File size must be less than 5MB');
+      setErrorMessage(tr('fileTooLarge'));
       return;
     }
 
@@ -187,7 +191,7 @@ export default function OwnerDashboard() {
 
     await fetchData();
     setUploading(false);
-    showSuccess('Logo uploaded successfully');
+    showSuccess(tr('logoUploaded'));
   };
 
   if (loading) {
@@ -209,7 +213,7 @@ export default function OwnerDashboard() {
                 <div className="flex items-center justify-center h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white/10 shrink-0 overflow-hidden">
                   <Image
                     src={restaurant.logo_url}
-                    alt={`${restaurant.name} logo`}
+                    alt={tr('logoAlt', { name: restaurant.name })}
                     width={48}
                     height={48}
                     className="rounded-full object-cover"
@@ -221,8 +225,8 @@ export default function OwnerDashboard() {
                 </div>
               )}
               <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-white">{restaurant?.name || 'My Restaurant'}</h1>
-                <p className="text-sm text-white/60 mt-0.5">Restaurant Owner Dashboard</p>
+                <h1 className="text-xl sm:text-2xl font-bold text-white">{restaurant?.name || tr('myRestaurant')}</h1>
+                <p className="text-sm text-white/60 mt-0.5">{tr('ownerDashboard')}</p>
               </div>
             </div>
             <div className="flex flex-col items-start sm:items-end gap-1">
@@ -242,7 +246,7 @@ export default function OwnerDashboard() {
                   )}
                 </span>
               </label>
-              <span className="text-xs text-white/50">PNG, JPG, or WebP (max 5MB)</span>
+              <span className="text-xs text-white/50">{tr('logoHint')}</span>
             </div>
           </div>
         </div>
@@ -251,13 +255,13 @@ export default function OwnerDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {errorMessage && (
           <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">
-            {errorMessage}
+            {say(errorMessage)}
           </div>
         )}
 
         {successMessage && (
           <div className="mb-4 p-3 bg-green-50 text-green-700 rounded-md text-sm">
-            {successMessage}
+            {say(successMessage)}
           </div>
         )}
 
@@ -265,31 +269,31 @@ export default function OwnerDashboard() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Orders</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalOrders')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <UtensilsCrossed className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-blue">{stats.totalOrders}</div>
+              <div className="text-2xl font-bold text-brand-blue">{format.number(stats.totalOrders)}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Active Orders</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('activeOrders')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-orange/10 text-brand-orange shrink-0">
                 <BarChart3 className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-orange">{stats.activeOrders}</div>
+              <div className="text-2xl font-bold text-brand-orange">{format.number(stats.activeOrders)}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Revenue</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalRevenue')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-emerald-100 text-emerald-600 shrink-0">
                 <BarChart3 className="h-4 w-4" />
               </div>
@@ -303,13 +307,13 @@ export default function OwnerDashboard() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Staff</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalStaff')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <Users className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-blue">{stats.totalStaff}</div>
+              <div className="text-2xl font-bold text-brand-blue">{format.number(stats.totalStaff)}</div>
             </CardContent>
           </Card>
         </div>
@@ -322,21 +326,21 @@ export default function OwnerDashboard() {
               className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <UtensilsCrossed className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Menu Management</span>
+              <span className="hidden sm:inline">{tr('menuManagement')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="tables"
               className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <Store className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Table Management</span>
+              <span className="hidden sm:inline">{tr('tableManagement')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="staff"
               className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <Users className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Staff Management</span>
+              <span className="hidden sm:inline">{tr('staffManagement')}</span>
             </TabsTrigger>
           </TabsList>
 

@@ -6,12 +6,17 @@ import { Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toLocalDate } from '@/lib/todaysSpecials'
+import { useTranslations } from 'next-intl'
+import { useFormat } from '@/lib/useFormat'
+import { localizedText } from '@restaurant-qr/shared'
 
 interface TodaysSpecialsCardProps {
     restaurantId: string
 }
 
 export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardProps) {
+    const tr = useTranslations('app')
+    const format = useFormat()
     const [items, setItems] = useState<MenuItem[] | null>(null)
     const [error, setError] = useState<string | null>(null)
     const [savingId, setSavingId] = useState<string | null>(null)
@@ -25,7 +30,7 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
             const { data } = (await response.json()) as { data: MenuItem[] }
             setItems(data)
         } catch {
-            setError('Failed to load the menu')
+            setError(tr('menuLoadFailed'))
         }
     }, [restaurantId])
 
@@ -47,7 +52,7 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
 
             await loadItems()
         } catch {
-            setError(`Failed to update ${item.name}`)
+            setError(tr('updateItemFailed', { name: localizedText(item, format.locale).name }))
         }
 
         setSavingId(null)
@@ -60,8 +65,8 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-brand-blue">
                     <Star aria-hidden="true" className="h-5 w-5 text-brand-orange" />
-                    Today&apos;s Special
-                    <span className="ml-auto text-sm font-normal text-gray-500">{specialCount} selected</span>
+                    {tr('specials')}
+                    <span className="ml-auto text-sm font-normal text-gray-500">{tr('selected', { count: format.number(specialCount) })}</span>
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -71,9 +76,9 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
                     </p>
                 )}
                 {!items ? (
-                    !error && <p className="text-sm text-gray-500">Loading...</p>
+                    !error && <p className="text-sm text-gray-500">{tr('loading')}</p>
                 ) : items.length === 0 ? (
-                    <p className="text-sm text-gray-500">No menu items yet</p>
+                    <p className="text-sm text-gray-500">{tr('noMenuItems')}</p>
                 ) : (
                     <ul className="max-h-80 divide-y overflow-y-auto">
                         {items.map((item) => {
@@ -81,20 +86,20 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
                             return (
                                 <li key={item.id} className="flex items-center gap-3 py-2">
                                     <span className="flex-1 font-medium">
-                                        {item.name}
+                                        {localizedText(item, format.locale).name}
                                         {!item.is_available && (
-                                            <span className="ml-2 text-xs text-red-600">Unavailable</span>
+                                            <span className="ml-2 text-xs text-red-600">{tr('unavailable')}</span>
                                         )}
                                     </span>
                                     <Button
                                         size="sm"
                                         variant={isSpecial ? 'default' : 'outline'}
                                         aria-pressed={isSpecial}
-                                        aria-label={`Today's special: ${item.name}`}
+                                        aria-label={tr('specialFor', { name: localizedText(item, format.locale).name })}
                                         disabled={savingId !== null}
                                         onClick={() => toggleSpecial(item)}
                                     >
-                                        {isSpecial ? 'Special' : 'Add'}
+                                        {isSpecial ? tr('special') : tr('add')}
                                     </Button>
                                 </li>
                             )

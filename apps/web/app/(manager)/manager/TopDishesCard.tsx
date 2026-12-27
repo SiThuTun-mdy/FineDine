@@ -6,6 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { TopDish } from '@/lib/services/topDishesService'
 import { getPeriodStarts } from '@/lib/topDishesPeriods'
+import { useTranslations } from 'next-intl'
+import { useFormat } from '@/lib/useFormat'
+import { localizedText } from '@restaurant-qr/shared'
 
 interface TopDishesCardProps {
     restaurantId: string
@@ -16,11 +19,13 @@ interface TopDishesCardProps {
 type TopDishes = Record<'week' | 'month', TopDish[]>
 
 const PERIODS = [
-    { value: 'week', label: 'This week', empty: 'No dishes ordered this week' },
-    { value: 'month', label: 'This month', empty: 'No dishes ordered this month' },
+    { value: 'week', label: 'thisWeek', empty: 'noDishesWeek' },
+    { value: 'month', label: 'thisMonth', empty: 'noDishesMonth' },
 ] as const
 
 export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCardProps) {
+    const tr = useTranslations('app')
+    const format = useFormat()
     const [topDishes, setTopDishes] = useState<TopDishes | null>(null)
     const [failed, setFailed] = useState(false)
 
@@ -60,7 +65,7 @@ export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCar
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-brand-blue">
                     <Flame aria-hidden="true" className="h-5 w-5 text-brand-orange" />
-                    Top Dishes
+                    {tr('topDishes')}
                 </CardTitle>
             </CardHeader>
             <CardContent>
@@ -68,7 +73,7 @@ export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCar
                     <TabsList>
                         {PERIODS.map((period) => (
                             <TabsTrigger key={period.value} value={period.value}>
-                                {period.label}
+                                {tr(period.label)}
                             </TabsTrigger>
                         ))}
                     </TabsList>
@@ -77,21 +82,21 @@ export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCar
                         <TabsContent key={period.value} value={period.value}>
                             {failed ? (
                                 <p role="alert" className="py-4 text-sm text-red-600">
-                                    Failed to load top dishes
+                                    {tr('topDishesFailed')}
                                 </p>
                             ) : !topDishes ? (
-                                <p className="py-4 text-sm text-gray-500">Loading...</p>
+                                <p className="py-4 text-sm text-gray-500">{tr('loading')}</p>
                             ) : topDishes[period.value].length === 0 ? (
-                                <p className="py-4 text-sm text-gray-500">{period.empty}</p>
+                                <p className="py-4 text-sm text-gray-500">{tr(period.empty)}</p>
                             ) : (
                                 <ol className="divide-y">
                                     {topDishes[period.value].map((dish, index) => (
                                         <li key={dish.menuItemId} className="flex items-center gap-3 py-3">
                                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-orange/10 text-sm font-bold text-brand-orange">
-                                                {index + 1}
+                                                {format.number(index + 1)}
                                             </span>
-                                            <span className="flex-1 font-medium">{dish.name}</span>
-                                            <span className="text-sm text-gray-500">{dish.quantity} ordered</span>
+                                            <span className="flex-1 font-medium">{localizedText(dish, format.locale).name}</span>
+                                            <span className="text-sm text-gray-500">{tr('ordered', { count: format.number(dish.quantity) })}</span>
                                         </li>
                                     ))}
                                 </ol>

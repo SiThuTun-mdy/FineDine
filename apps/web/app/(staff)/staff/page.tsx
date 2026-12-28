@@ -18,7 +18,11 @@ import {
   Circle,
   X,
 } from 'lucide-react';
+import { chargeableOrders, countUnservedOrders, groupByBill } from '@/lib/bill';
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling';
+import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface Table {
   id: string;
@@ -30,6 +34,7 @@ interface Table {
 
 interface Order {
   id: string;
+  bill_id: string | null;
   status: string;
   payment_status: string;
   created_at: string;
@@ -78,6 +83,11 @@ const orderStatusColors: Record<string, string> = {
 };
 
 export default function StaffDashboard() {
+  const tr = useTranslations('app');
+  const tStatus = useTranslations('statusCode');
+  const tTable = useTranslations('tableStatus');
+  const say = useServerMessage();
+  const format = useFormat()
   const [tables, setTables] = useState<Table[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,6 +118,7 @@ export default function StaffDashboard() {
         .from('orders')
         .select(`
           id,
+          bill_id,
           status,
           payment_status,
           created_at,
@@ -165,7 +176,7 @@ export default function StaffDashboard() {
 
     if (!response.ok) {
       const { error } = await response.json();
-      setErrorMessage(error?.message ?? 'Failed to release table');
+      setErrorMessage(error?.message ?? tr('releaseFailed'));
       return;
     }
 
@@ -177,7 +188,7 @@ export default function StaffDashboard() {
     const response = await fetch(`/api/tables/${tableId}/qr`);
 
     if (!response.ok) {
-      setErrorMessage('Failed to generate QR code');
+      setErrorMessage(tr('qrFailed'));
       return;
     }
 
@@ -196,9 +207,10 @@ export default function StaffDashboard() {
   const activeOrders = orders.filter(
     (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED'
   );
-  const waitingPayment = orders.filter(
-    (o) => o.status === 'READY' && o.payment_status === 'UNPAID'
-  );
+  // A bill is ready to pay once every order on it has been prepared
+  const waitingPayment = groupByBill(
+    chargeableOrders(orders).filter((o) => o.payment_status === 'UNPAID')
+  ).filter((bill) => countUnservedOrders(bill.orders) === 0);
   const completedOrders = orders.filter((o) => o.status === 'COMPLETED');
 
   const occupiedCount = tables.filter((t) => t.status === 'OCCUPIED').length;
@@ -213,9 +225,9 @@ export default function StaffDashboard() {
               <Users className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">Staff Dashboard</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('staffDashboard')}</h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {occupiedCount} of {tables.length} tables occupied
+                {tr('tablesOccupied', { occupied: format.number(occupiedCount), total: format.number(tables.length) })}
               </p>
             </div>
           </div>
@@ -228,7 +240,7 @@ export default function StaffDashboard() {
             className="mt-4 p-3 text-sm text-red-600 bg-red-50 border border-red-200 rounded-md"
             role="alert"
           >
-            {errorMessage}
+            {say(errorMessage)}
           </div>
         )}
 
@@ -239,31 +251,31 @@ export default function StaffDashboard() {
               className="flex items-center gap-2 py-2 rounded-full border border-gray-200 bg-white data-[state=active]:bg-brand-orange data-[state=active]:text-white data-[state=active]:border-brand-orange data-[state=active]:shadow-none"
             >
               <Users className="h-4 w-4 shrink-0" />
-              Tables
+              {tr('tables')}
             </TabsTrigger>
             <TabsTrigger
               value="active"
               className="flex items-center gap-2 py-2 rounded-full border border-gray-200 bg-white data-[state=active]:bg-brand-orange data-[state=active]:text-white data-[state=active]:border-brand-orange data-[state=active]:shadow-none"
             >
               <Clock className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">Active ({activeOrders.length})</span>
-              <span className="hidden sm:inline">Active Orders ({activeOrders.length})</span>
+              <span className="sm:hidden">{tr('activeShort', { count: format.number(activeOrders.length) })}</span>
+              <span className="hidden sm:inline">{tr('activeOrdersCount', { count: format.number(activeOrders.length) })}</span>
             </TabsTrigger>
             <TabsTrigger
               value="payment"
               className="flex items-center gap-2 py-2 rounded-full border border-gray-200 bg-white data-[state=active]:bg-brand-orange data-[state=active]:text-white data-[state=active]:border-brand-orange data-[state=active]:shadow-none"
             >
               <CreditCard className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">Payment ({waitingPayment.length})</span>
-              <span className="hidden sm:inline">Waiting Payment ({waitingPayment.length})</span>
+              <span className="sm:hidden">{tr('paymentShort', { count: format.number(waitingPayment.length) })}</span>
+              <span className="hidden sm:inline">{tr('waitingPaymentCount', { count: format.number(waitingPayment.length) })}</span>
             </TabsTrigger>
             <TabsTrigger
               value="completed"
               className="flex items-center gap-2 py-2 rounded-full border border-gray-200 bg-white data-[state=active]:bg-brand-orange data-[state=active]:text-white data-[state=active]:border-brand-orange data-[state=active]:shadow-none"
             >
               <CheckCircle className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">Done ({completedOrders.length})</span>
-              <span className="hidden sm:inline">Completed ({completedOrders.length})</span>
+              <span className="sm:hidden">{tr('doneShort', { count: format.number(completedOrders.length) })}</span>
+              <span className="hidden sm:inline">{tr('completedCount', { count: format.number(completedOrders.length) })}</span>
             </TabsTrigger>
           </TabsList>
 
@@ -273,7 +285,7 @@ export default function StaffDashboard() {
               {Object.entries(tableStatusMeta).map(([status, meta]) => (
                 <div key={status} className="flex items-center gap-1.5">
                   <Circle className={`h-2.5 w-2.5 fill-current ${meta.dot}`} />
-                  {status.replace('_', ' ')}
+                  {tTable(status)}
                 </div>
               ))}
             </div>
@@ -289,7 +301,7 @@ export default function StaffDashboard() {
                     <CardContent className="p-4">
                       <div className="text-center">
                         <div className="text-3xl font-bold mb-1 text-gray-900">
-                          {table.table_number}
+                          {format.number(table.table_number)}
                         </div>
                         {table.name && (
                           <div className="text-sm text-gray-500 mb-2 truncate">
@@ -297,10 +309,10 @@ export default function StaffDashboard() {
                           </div>
                         )}
                         <Badge className={meta.badge}>
-                          {table.status.replace('_', ' ')}
+                          {tTable(table.status)}
                         </Badge>
                         <div className="text-xs text-gray-400 mt-2">
-                          {table.capacity} seats
+                          {tr('seats', { count: format.number(table.capacity) })}
                         </div>
                         {table.status === 'AVAILABLE' && (
                           <Button
@@ -310,7 +322,7 @@ export default function StaffDashboard() {
                             onClick={() => updateTableStatus(table.id, 'CLEANING')}
                           >
                             <Sparkles className="h-4 w-4 mr-1.5" />
-                            Clean
+                            {tr('clean')}
                           </Button>
                         )}
                         {table.status === 'CLEANING' && (
@@ -321,7 +333,7 @@ export default function StaffDashboard() {
                             onClick={() => updateTableStatus(table.id, 'AVAILABLE')}
                           >
                             <CheckCircle className="h-4 w-4 mr-1.5" />
-                            Ready
+                            {tr('ready')}
                           </Button>
                         )}
                         {(table.status === 'OCCUPIED' || table.status === 'WAITING_PAYMENT') && (
@@ -332,7 +344,7 @@ export default function StaffDashboard() {
                             onClick={() => releaseTable(table.id)}
                           >
                             <DoorOpen className="h-4 w-4 mr-1.5" />
-                            Release
+                            {tr('release')}
                           </Button>
                         )}
                         <Button
@@ -342,7 +354,7 @@ export default function StaffDashboard() {
                           onClick={() => showQr(table.id, table.table_number)}
                         >
                           <QrCode className="h-4 w-4 mr-1.5" />
-                          Show QR
+                          {tr('showQr')}
                         </Button>
                       </div>
                     </CardContent>
@@ -359,7 +371,7 @@ export default function StaffDashboard() {
                 <Card>
                   <CardContent className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                     <Clock className="h-8 w-8 text-gray-300" />
-                    No active orders
+                    {tr('noActiveOrders')}
                   </CardContent>
                 </Card>
               ) : (
@@ -373,15 +385,15 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {order.table.table_number}
+                              {tr('table', { number: format.number(order.table.table_number) })}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {format.time(order.created_at)}
                             </div>
                           </div>
                         </div>
                         <Badge className={orderStatusColors[order.status]}>
-                          {order.status}
+                          {tStatus(order.status)}
                         </Badge>
                       </div>
                     </CardContent>
@@ -398,12 +410,12 @@ export default function StaffDashboard() {
                 <Card>
                   <CardContent className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                     <CreditCard className="h-8 w-8 text-gray-300" />
-                    No orders waiting for payment
+                    {tr('noBillsWaiting')}
                   </CardContent>
                 </Card>
               ) : (
-                waitingPayment.map((order) => (
-                  <Card key={order.id} className="overflow-hidden border-amber-200">
+                waitingPayment.map(({ billId, orders: billOrders }) => (
+                  <Card key={billId} className="overflow-hidden border-amber-200">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-3">
@@ -412,15 +424,15 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {order.table.table_number}
+                              {tr('table', { number: format.number(billOrders[0].table.table_number) })}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {tr('ordersOnBill', { count: billOrders.length, shown: format.number(billOrders.length) })}
                             </div>
                           </div>
                         </div>
                         <Badge className="bg-amber-100 text-amber-800">
-                          WAITING PAYMENT
+                          {tr('waitingPaymentBadge')}
                         </Badge>
                       </div>
                     </CardContent>
@@ -437,7 +449,7 @@ export default function StaffDashboard() {
                 <Card>
                   <CardContent className="py-10 text-center text-gray-500 flex flex-col items-center gap-2">
                     <CheckCircle className="h-8 w-8 text-gray-300" />
-                    No completed orders today
+                    {tr('noCompletedToday')}
                   </CardContent>
                 </Card>
               ) : (
@@ -451,14 +463,14 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              Table {order.table.table_number}
+                              {tr('table', { number: format.number(order.table.table_number) })}
                             </div>
                             <div className="text-sm text-gray-500">
-                              {new Date(order.created_at).toLocaleTimeString()}
+                              {format.time(order.created_at)}
                             </div>
                           </div>
                         </div>
-                        <Badge variant="outline">{order.status}</Badge>
+                        <Badge variant="outline">{tStatus(order.status)}</Badge>
                       </div>
                     </CardContent>
                   </Card>
@@ -481,11 +493,11 @@ export default function StaffDashboard() {
               </button>
               <div className="text-center">
                 <h3 className="text-lg font-semibold text-gray-900 mb-1">Table {qrModal.tableNumber}</h3>
-                <p className="text-sm text-gray-500 mb-4">Scan to order</p>
+                <p className="text-sm text-gray-500 mb-4">{tr('scanToOrder')}</p>
                 <div className="flex justify-center mb-4">
                   <Image
                     src={qrModal.dataUrl}
-                    alt={`QR Code for Table ${qrModal.tableNumber}`}
+                    alt={tr('qrForTable', { number: format.number(qrModal.tableNumber) })}
                     width={192}
                     height={192}
                     className="w-48 h-48 rounded-xl"
@@ -502,7 +514,7 @@ export default function StaffDashboard() {
                     link.click();
                   }}
                 >
-                  Download QR
+                  {tr('downloadQr')}
                 </Button>
               </div>
             </div>

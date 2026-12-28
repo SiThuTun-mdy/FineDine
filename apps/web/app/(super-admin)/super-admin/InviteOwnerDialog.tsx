@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface InviteOwnerDialogProps {
     restaurantId: string
@@ -18,6 +20,8 @@ export default function InviteOwnerDialog({
     onInvited,
     onClose,
 }: InviteOwnerDialogProps) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
     const [email, setEmail] = useState('')
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [success, setSuccess] = useState(false)
@@ -40,7 +44,7 @@ export default function InviteOwnerDialog({
 
             if (!response.ok) {
                 const { error } = await response.json()
-                setErrorMessage(error?.message ?? 'Failed to send invite')
+                setErrorMessage(error?.message ?? tr('sendInviteFailed'))
                 setSaving(false)
                 return
             }
@@ -48,7 +52,7 @@ export default function InviteOwnerDialog({
             setSuccess(true)
             setSaving(false)
         } catch {
-            setErrorMessage('Failed to send invite')
+            setErrorMessage(tr('sendInviteFailed'))
             setSaving(false)
         }
     }
@@ -58,15 +62,14 @@ export default function InviteOwnerDialog({
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                 <Card className="w-full max-w-md">
                     <CardHeader>
-                        <CardTitle>Invite Sent</CardTitle>
+                        <CardTitle>{tr('inviteSentTitle')}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <p className="text-sm text-muted-foreground">
-                            An invite has been sent to <strong>{email}</strong> for{' '}
-                            <strong>{restaurantName}</strong>.
+                            {tr('ownerInviteSent', { email, restaurant: restaurantName })}
                         </p>
                         <div className="flex justify-end">
-                            <Button onClick={onInvited}>Done</Button>
+                            <Button onClick={onInvited}>{tr('done')}</Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -78,23 +81,23 @@ export default function InviteOwnerDialog({
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <Card className="w-full max-w-md">
                 <CardHeader>
-                    <CardTitle>Invite Owner</CardTitle>
+                    <CardTitle>{tr('inviteOwner')}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Send an invite to set the owner of <strong>{restaurantName}</strong>.
+                        {tr('ownerInviteHint', { restaurant: restaurantName })}
                     </p>
                     {errorMessage && (
                         <div
                             className="p-3 text-sm text-red-600 bg-red-50 rounded-md"
                             role="alert"
                         >
-                            {errorMessage}
+                            {say(errorMessage)}
                         </div>
                     )}
                     <div>
                         <label htmlFor="owner-email" className="text-sm font-medium">
-                            Email *
+                            {tr('emailStar')}
                         </label>
                         <Input
                             id="owner-email"
@@ -116,7 +119,7 @@ export default function InviteOwnerDialog({
                             onClick={invite}
                             disabled={saving || !email}
                         >
-                            {saving ? 'Sending...' : 'Send Invite'}
+                            {saving ? tr('sending') : tr('sendInvite')}
                         </Button>
                     </div>
                 </CardContent>

@@ -6,6 +6,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Loader2, Trash2, RefreshCw, Shield, ChevronDown, UserCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { useRoleName } from '@/lib/useRoleName'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
+import { useFormat } from '@/lib/useFormat'
 
 interface StaffRow {
     id: string
@@ -37,38 +41,11 @@ interface Props {
     restaurantId: string
 }
 
-const ROLES = [
-    { value: 'manager', label: 'Manager', description: 'Full access' },
-    { value: 'kitchen_staff', label: 'Kitchen Staff', description: 'View orders' },
-    { value: 'waiter', label: 'Waiter', description: 'Take orders' },
-    { value: 'cashier', label: 'Cashier', description: 'Process payments' },
-]
+const ROLES = ['manager', 'kitchen_staff', 'waiter', 'cashier']
 
 const isValidEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     return emailRegex.test(email)
-}
-
-const formatTimeAgo = (dateString: string): string => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const seconds = Math.floor((now.getTime() - date.getTime()) / 1000)
-
-    if (seconds < 60) return 'just now'
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`
-    if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`
-    return date.toLocaleDateString()
-}
-
-const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    })
 }
 
 const isInviteExpired = (createdAt: string): boolean => {
@@ -79,6 +56,11 @@ const isInviteExpired = (createdAt: string): boolean => {
 }
 
 export default function StaffManagementTab({ restaurantId }: Props) {
+    const tr = useTranslations('app')
+    const tRole = useRoleName()
+    const tRoleHint = useTranslations('roleHint')
+    const say = useServerMessage()
+    const format = useFormat()
     const [staff, setStaff] = useState<StaffRow[]>([])
     const [pendingInvites, setPendingInvites] = useState<InviteRow[]>([])
     const [pendingApprovals, setPendingApprovals] = useState<PendingApprovalRow[]>([])
@@ -149,12 +131,22 @@ export default function StaffManagementTab({ restaurantId }: Props) {
         }
     }, [restaurantId])
 
+    const formatTimeAgo = (dateString: string): string => {
+        const seconds = Math.floor((Date.now() - new Date(dateString).getTime()) / 1000)
+
+        if (seconds < 60) return tr('justNow')
+        if (seconds < 3600) return tr('minutesAgo', { count: format.number(Math.floor(seconds / 60)) })
+        if (seconds < 86400) return tr('hoursAgo', { count: format.number(Math.floor(seconds / 3600)) })
+        if (seconds < 604800) return tr('daysAgo', { count: format.number(Math.floor(seconds / 86400)) })
+        return format.date(dateString)
+    }
+
     const parseError = async (res: Response): Promise<string> => {
         try {
             const body = await res.json()
-            return body?.error?.message || body?.message || `Request failed (${res.status})`
+            return body?.error?.message || body?.message || tr('requestFailed', { status: res.status })
         } catch {
-            return `Request failed (${res.status})`
+            return tr('requestFailed', { status: res.status })
         }
     }
 
@@ -174,12 +166,12 @@ export default function StaffManagementTab({ restaurantId }: Props) {
 
     const handleInvite = async () => {
         if (!inviteEmail.trim()) {
-            show_error('Email is required')
+            show_error(tr('emailRequired'))
             return
         }
 
         if (!isValidEmail(inviteEmail.trim())) {
-            show_error('Please enter a valid email address')
+            show_error(tr('emailInvalid'))
             return
         }
 
@@ -203,7 +195,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             return
         }
 
-        show_success(`Invite sent to ${inviteEmail.trim()}`)
+        show_success(tr('inviteSent', { email: inviteEmail.trim() }))
         setInviteEmail('')
         setInviteRole('waiter')
         setInviting(false)
@@ -226,7 +218,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             return
         }
 
-        show_success('Invite cancelled')
+        show_success(tr('inviteCancelled'))
         setCancellingId(null)
         fetchPendingInvites()
     }
@@ -247,7 +239,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             return
         }
 
-        show_success('Invite resent successfully')
+        show_success(tr('inviteResent'))
         setResendingId(null)
         fetchPendingInvites()
     }
@@ -269,7 +261,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             return
         }
 
-        show_success(`${staffMember.full_name || staffMember.email} has been removed`)
+        show_success(tr('staffRemoved', { name: staffMember.full_name || staffMember.email }))
         setDeletingId(null)
         setStaffToDelete(null)
         fetchStaff()
@@ -293,7 +285,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             return
         }
 
-        show_success(`${approveModal.full_name || approveModal.email} has been approved`)
+        show_success(tr('staffApproved', { name: approveModal.full_name || approveModal.email }))
         setApprovingId(null)
         setApproveModal(null)
         fetchPendingApprovals()
@@ -306,13 +298,13 @@ export default function StaffManagementTab({ restaurantId }: Props) {
             <CardContent className="pt-6">
                 {errorMessage && (
                     <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">
-                        {errorMessage}
+                        {say(errorMessage)}
                     </div>
                 )}
 
                 {successMessage && (
                     <div className="mb-4 p-3 bg-green-50 text-green-700 rounded-md text-sm">
-                        {successMessage}
+                        {say(successMessage)}
                     </div>
                 )}
 
@@ -320,7 +312,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                 <div className="flex flex-col gap-2 mb-4 md:mb-6">
                     <Input
                         type="email"
-                        placeholder="Staff email"
+                        placeholder={tr('staffEmail')}
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && !inviting && handleInvite()}
@@ -341,8 +333,8 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 disabled={inviting}
                             >
                                 {ROLES.map((role) => (
-                                    <option key={role.value} value={role.value}>
-                                        {role.label} — {role.description}
+                                    <option key={role} value={role}>
+                                        {tRole(role)} — {tRoleHint(role)}
                                     </option>
                                 ))}
                             </select>
@@ -354,10 +346,10 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                             {inviting ? (
                                 <>
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Inviting...
+                                    {tr('inviting')}
                                 </>
                             ) : (
-                                'Invite'
+                                tr('invite')
                             )}
                         </Button>
                     </div>
@@ -369,7 +361,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     {pendingApprovals.length > 0 && (
                         <>
                             <div className="text-sm font-medium text-indigo-500 mb-2">
-                                Pending Approval ({pendingApprovals.length})
+                                {tr('pendingApproval', { count: format.number(pendingApprovals.length) })}
                             </div>
                             {pendingApprovals.map((item) => (
                                 <div
@@ -379,14 +371,14 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="min-w-0 flex-1">
                                             <div className="font-medium text-indigo-700 truncate">
-                                                {item.full_name || 'Unknown'}
+                                                {item.full_name || tr('unknown')}
                                             </div>
                                             <div className="text-xs text-indigo-600">
-                                                {item.email} • <span className="font-medium">{ROLES.find(r => r.value === item.role)?.label || item.role}</span>
+                                                {item.email} • <span className="font-medium">{tRole(item.role)}</span>
                                             </div>
                                             {item.submitted_at && (
                                                 <div className="text-xs text-indigo-400 mt-0.5">
-                                                    Submitted {formatTimeAgo(item.submitted_at)}
+                                                    {tr('submittedAgo', { ago: formatTimeAgo(item.submitted_at) })}
                                                 </div>
                                             )}
                                         </div>
@@ -397,7 +389,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                         className="text-xs bg-indigo-600 hover:bg-indigo-700"
                                     >
                                         <UserCheck className="h-3 w-3 mr-1" />
-                                        Review & Approve
+                                        {tr('reviewApprove')}
                                     </Button>
                                 </div>
                             ))}
@@ -408,7 +400,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     {pendingInvites.filter(i => i.status === 'pending' && !isInviteExpired(i.created_at)).length > 0 && (
                         <>
                             <div className="text-sm font-medium text-gray-500 mb-2 mt-4">
-                                Pending Invites ({pendingInvites.filter(i => i.status === 'pending' && !isInviteExpired(i.created_at)).length})
+                                {tr('pendingInvites', { count: format.number(pendingInvites.filter(i => i.status === 'pending' && !isInviteExpired(i.created_at)).length) })}
                             </div>
                             {pendingInvites
                                 .filter(i => i.status === 'pending' && !isInviteExpired(i.created_at))
@@ -423,7 +415,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-yellow-600">
-                                                <span className="font-medium">{ROLES.find(r => r.value === invite.role)?.label || invite.role}</span> • Invited {formatTimeAgo(invite.created_at)}
+                                                <span className="font-medium">{tRole(invite.role)}</span> • {tr('invitedAgo', { ago: formatTimeAgo(invite.created_at) })}
                                             </div>
                                         </div>
                                     </div>
@@ -436,7 +428,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             className="text-xs opacity-50 cursor-not-allowed"
                                         >
                                             <RefreshCw className="h-3 w-3 mr-1" />
-                                            Resend
+                                            {tr('resend')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -450,7 +442,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             ) : (
                                                 <Trash2 className="h-3 w-3 mr-1" />
                                             )}
-                                            Cancel
+                                            {tr('cancel')}
                                         </Button>
                                     </div>
                                 </div>
@@ -462,7 +454,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     {pendingInvites.filter(i => i.status === 'pending' && isInviteExpired(i.created_at)).length > 0 && (
                         <>
                             <div className="text-sm font-medium text-gray-500 mb-2 mt-4">
-                                Expired Invites ({pendingInvites.filter(i => i.status === 'pending' && isInviteExpired(i.created_at)).length})
+                                {tr('expiredInvites', { count: format.number(pendingInvites.filter(i => i.status === 'pending' && isInviteExpired(i.created_at)).length) })}
                             </div>
                             {pendingInvites
                                 .filter(i => i.status === 'pending' && isInviteExpired(i.created_at))
@@ -477,7 +469,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-gray-500">
-                                                <span className="font-medium">{ROLES.find(r => r.value === invite.role)?.label || invite.role}</span> • Expired {formatTimeAgo(invite.created_at)}
+                                                <span className="font-medium">{tRole(invite.role)}</span> • {tr('expiredAgo', { ago: formatTimeAgo(invite.created_at) })}
                                             </div>
                                         </div>
                                     </div>
@@ -494,7 +486,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             ) : (
                                                 <RefreshCw className="h-3 w-3 mr-1" />
                                             )}
-                                            Resend
+                                            {tr('resend')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -508,7 +500,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             ) : (
                                                 <Trash2 className="h-3 w-3 mr-1" />
                                             )}
-                                            Cancel
+                                            {tr('cancel')}
                                         </Button>
                                     </div>
                                 </div>
@@ -520,7 +512,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     {pendingInvites.filter(i => i.status === 'rejected').length > 0 && (
                         <>
                             <div className="text-sm font-medium text-gray-500 mb-2 mt-4">
-                                Rejected Invites ({pendingInvites.filter(i => i.status === 'rejected').length})
+                                {tr('rejectedInvites', { count: format.number(pendingInvites.filter(i => i.status === 'rejected').length) })}
                             </div>
                             {pendingInvites
                                 .filter(i => i.status === 'rejected')
@@ -535,7 +527,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-red-500">
-                                                <span className="font-medium">{ROLES.find(r => r.value === invite.role)?.label || invite.role}</span> • Rejected {formatTimeAgo(invite.created_at)}
+                                                <span className="font-medium">{tRole(invite.role)}</span> • {tr('rejectedAgo', { ago: formatTimeAgo(invite.created_at) })}
                                             </div>
                                         </div>
                                     </div>
@@ -552,7 +544,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             ) : (
                                                 <RefreshCw className="h-3 w-3 mr-1" />
                                             )}
-                                            Resend
+                                            {tr('resend')}
                                         </Button>
                                         <Button
                                             size="sm"
@@ -566,7 +558,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                             ) : (
                                                 <Trash2 className="h-3 w-3 mr-1" />
                                             )}
-                                            Cancel
+                                            {tr('cancel')}
                                         </Button>
                                     </div>
                                 </div>
@@ -577,12 +569,12 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     {/* Active Staff */}
                     {pendingApprovals.length === 0 && staff.length === 0 && pendingInvites.length === 0 ? (
                         <p className="text-gray-500 text-center py-4">
-                            No staff members yet
+                            {tr('noStaff')}
                         </p>
                     ) : (
                         <>
                             <div className="text-sm font-medium text-gray-500 mb-2 mt-4">
-                                Active Staff ({staff.length})
+                                {tr('activeStaff', { count: format.number(staff.length) })}
                             </div>
                             {staff.map((member) => (
                                 <div
@@ -593,7 +585,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 >
                                     <div className="min-w-0 flex-1">
                                         <div className="font-medium truncate">
-                                            {member.full_name || 'Unnamed'}
+                                            {member.full_name || tr('unnamed')}
                                         </div>
                                         <div className="text-sm text-gray-500 truncate">
                                             {member.email}
@@ -613,7 +605,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                                 ? 'bg-yellow-100 text-yellow-700 font-semibold'
                                                 : 'bg-gray-100'
                                         }`}>
-                                            {member.role === 'restaurant_owner' ? 'Owner' : ROLES.find(r => r.value === member.role)?.label || member.role.replace('_', ' ')}
+                                            {member.role === 'restaurant_owner' ? tr('owner') : tRole(member.role)}
                                         </span>
                                         {member.role !== 'restaurant_owner' && (
                                             <Button
@@ -648,35 +640,35 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                             <div className="text-4xl mb-4">
                                 <UserCheck className="h-12 w-12 text-indigo-500 mx-auto" />
                             </div>
-                            <h2 className="text-xl font-bold text-gray-900 mb-2">Approve Staff Member</h2>
+                            <h2 className="text-xl font-bold text-gray-900 mb-2">{tr('approveStaff')}</h2>
                             <p className="text-sm text-gray-500">
-                                Review the details below before approving
+                                {tr('reviewDetails')}
                             </p>
                         </div>
 
                         <div className="space-y-3 bg-gray-50 rounded-lg p-4 mb-6">
                             <div>
-                                <span className="text-xs text-gray-500 uppercase font-medium">Full Name</span>
+                                <span className="text-xs text-gray-500 uppercase font-medium">{tr('fullName')}</span>
                                 <p className="text-sm font-medium text-gray-900">{approveModal.full_name || 'N/A'}</p>
                             </div>
                             <div>
-                                <span className="text-xs text-gray-500 uppercase font-medium">Email</span>
+                                <span className="text-xs text-gray-500 uppercase font-medium">{tr('email')}</span>
                                 <p className="text-sm font-medium text-gray-900">{approveModal.email}</p>
                             </div>
                             <div>
-                                <span className="text-xs text-gray-500 uppercase font-medium">Role</span>
+                                <span className="text-xs text-gray-500 uppercase font-medium">{tr('role')}</span>
                                 <p className="text-sm font-medium text-gray-900">
-                                    {ROLES.find(r => r.value === approveModal.role)?.label || approveModal.role}
+                                    {tRole(approveModal.role)}
                                 </p>
                             </div>
                             <div>
-                                <span className="text-xs text-gray-500 uppercase font-medium">Phone Number</span>
+                                <span className="text-xs text-gray-500 uppercase font-medium">{tr('phoneNumber')}</span>
                                 <p className="text-sm font-medium text-gray-900">{approveModal.phone || 'N/A'}</p>
                             </div>
                             {approveModal.submitted_at && (
                                 <div>
                                     <span className="text-xs text-gray-500 uppercase font-medium">Submitted</span>
-                                    <p className="text-sm font-medium text-gray-900">{formatDate(approveModal.submitted_at)}</p>
+                                    <p className="text-sm font-medium text-gray-900">{format.dateTime(approveModal.submitted_at)}</p>
                                 </div>
                             )}
                         </div>
@@ -688,7 +680,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 disabled={approvingId === approveModal.id}
                                 className="flex-1"
                             >
-                                Cancel
+                                {tr('cancel')}
                             </Button>
                             <Button
                                 onClick={handleApprove}
@@ -698,10 +690,10 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 {approvingId === approveModal.id ? (
                                     <>
                                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                        Approving...
+                                        {tr('approving')}
                                     </>
                                 ) : (
-                                    'Approve'
+                                    tr('approve')
                                 )}
                             </Button>
                         </div>
@@ -717,16 +709,12 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     <CardContent className="pt-6">
                         <div className="text-center">
                             <div className="text-4xl mb-4">⚠️</div>
-                            <h2 className="text-xl font-bold text-gray-900 mb-2">Delete Staff Member</h2>
+                            <h2 className="text-xl font-bold text-gray-900 mb-2">{tr('deleteStaff')}</h2>
                             <p className="text-gray-600 mb-2">
-                                Are you sure you want to delete{' '}
-                                <span className="font-semibold">
-                                    {staffToDelete.full_name || staffToDelete.email}
-                                </span>
-                                ?
+                                {tr('deleteStaffConfirm', { name: staffToDelete.full_name || staffToDelete.email })}
                             </p>
                             <p className="text-sm text-red-600 mb-6">
-                                This action cannot be undone. The staff member will lose access to the system.
+                                {tr('deleteStaffWarning')}
                             </p>
                             <div className="flex gap-3">
                                 <Button
@@ -735,7 +723,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                     disabled={deletingId === staffToDelete.id}
                                     className="flex-1"
                                 >
-                                    Cancel
+                                    {tr('cancel')}
                                 </Button>
                                 <Button
                                     variant="destructive"
@@ -746,10 +734,10 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                     {deletingId === staffToDelete.id ? (
                                         <>
                                             <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                                            Deleting...
+                                            {tr('deleting')}
                                         </>
                                     ) : (
-                                        'Delete'
+                                        tr('delete')
                                     )}
                                 </Button>
                             </div>

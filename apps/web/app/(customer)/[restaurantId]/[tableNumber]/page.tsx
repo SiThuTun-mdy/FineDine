@@ -6,22 +6,30 @@ import { createClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ShoppingCart, Plus, Minus, ChefHat, UtensilsCrossed } from 'lucide-react';
+import { ShoppingCart, Plus, Minus, ChefHat, Receipt, UtensilsCrossed } from 'lucide-react';
 import Image from 'next/image';
 import OrderTracker from './OrderTracker';
+import { SPECIALS_CATEGORY_ID, toLocalDate, withTodaysSpecials } from '@/lib/todaysSpecials';
+import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface MenuItem {
   id: string;
   name: string;
+  translations?: Translations;
   description: string;
   price: number;
   image_url: string | null;
   is_available: boolean;
+  special_date: string | null;
 }
 
 interface Category {
   id: string;
   name: string;
+  translations?: Translations;
   sort_order: number;
   items: MenuItem[];
 }
@@ -39,6 +47,8 @@ interface CartItem {
 }
 
 export default function CustomerMenuPage() {
+  const format = useFormat()
+  const t = useTranslations('menu');
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -50,9 +60,9 @@ export default function CustomerMenuPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [hasOpenBill, setHasOpenBill] = useState(false);
+  const [showTracker, setShowTracker] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [tableOccupied, setTableOccupied] = useState(false);
   const [tableId, setTableId] = useState<string | null>(null);
   const supabase = createClient();
 
@@ -73,14 +83,17 @@ export default function CustomerMenuPage() {
           .select(`
             id,
             name,
+            translations,
             sort_order,
             items:menu_items(
               id,
               name,
+              translations,
               description,
               price,
               image_url,
-              is_available
+              is_available,
+              special_date
             )
           `)
           .eq('restaurant_id', restaurantId)
@@ -107,31 +120,26 @@ export default function CustomerMenuPage() {
         if (tableData) {
           setTableId(tableData.id);
 
-          // Only restore tracking view when there's an ACTIVE session (order in progress).
-          // Ignore CLOSED/PAID/rated sessions — the customer journey for that order
-          // is complete and they should see the menu instead.
-          const { data: activeSession } = await supabase
-            .from('order_sessions')
+          // An OPEN bill means this table has orders in progress. A paid or
+          // released bill is finished, so the customer sees the menu instead.
+          const { data: openBill } = await supabase
+            .from('bills')
             .select('id')
             .eq('table_id', tableData.id)
-            .eq('status', 'ACTIVE')
-            .order('created_at', { ascending: false })
-            .limit(1)
+            .eq('status', 'OPEN')
             .maybeSingle();
 
-          if (activeSession) {
-            const { data: existingOrders } = await supabase
+          if (openBill) {
+            const { count } = await supabase
               .from('orders')
-              .select('id, status')
-              .eq('table_session_id', activeSession.id);
+              .select('id', { count: 'exact', head: true })
+              .eq('bill_id', openBill.id)
+              .neq('status', 'CANCELLED');
 
-            if (existingOrders && existingOrders.length > 0) {
-              // Only restore if there's at least one non-cancelled order.
-              // A session with only cancelled orders is considered finished.
-              const hasActiveOrders = existingOrders.some(o => o.status !== 'CANCELLED');
-              if (hasActiveOrders) {
-                setOrderPlaced(true);
-              }
+            if (count) {
+              setHasOpenBill(true);
+              // ?menu=1 is set by "Order more" on the confirmation page
+              setShowTracker(searchParams.get('menu') !== '1');
             }
           }
         }
@@ -143,8 +151,8 @@ export default function CustomerMenuPage() {
     fetchMenu();
   }, [restaurantId, supabase]);
 
-  // Stale ?orderPlaced=true in URL but no active session → clean the URL
-  const staleOrderParam = !loading && !orderPlaced && searchParams.get('orderPlaced') === 'true';
+  // Stale ?orderPlaced=true in URL but no open bill → clean the URL
+  const staleOrderParam = !loading && !hasOpenBill && searchParams.get('orderPlaced') === 'true';
   useEffect(() => {
     if (staleOrderParam) {
       router.replace(`/${restaurantId}/${tableNumber}`);
@@ -209,7 +217,7 @@ export default function CustomerMenuPage() {
       .single();
 
     if (!tableData) {
-      setErrorMessage('Table not found. Please scan the QR code again.');
+      setErrorMessage(t('tableNotFound'));
       setSubmitting(false);
       return;
     }
@@ -228,19 +236,11 @@ export default function CustomerMenuPage() {
     });
 
     if (error) {
-      if (error.message.includes('active session already exists')) {
-        setTableOccupied(true);
-        setErrorMessage(
-          'This table already has an order in progress. Please ask staff to bring your bill before placing a new order.'
-        );
-      } else {
-        setTableOccupied(false);
-        setErrorMessage(error.message);
-      }
+      // Database messages are English only
+      setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
     } else {
       router.push(`/order/confirmation/${data}`);
       setCart([]);
-      setTableOccupied(false);
       setErrorMessage(null);
     }
 
@@ -260,27 +260,29 @@ export default function CustomerMenuPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <UtensilsCrossed className="h-10 w-10 mx-auto text-gray-300 mb-3" />
-          <h1 className="text-2xl font-bold mb-2">Restaurant not found</h1>
-          <p className="text-gray-500">This restaurant may be inactive</p>
+          <h1 className="text-2xl font-bold mb-2">{t('notFoundTitle')}</h1>
+          <p className="text-gray-500">{t('notFoundBody')}</p>
         </div>
       </div>
     );
   }
 
-  if (orderPlaced && tableId) {
+  if (showTracker && tableId) {
     return (
       <OrderTracker
         restaurantId={restaurantId}
         tableId={tableId}
         tableNumber={tableNumber}
-        onStartNewOrder={() => {
-          // Force a full page navigation to clear all React state and
-          // let the init check determine whether to show menu or tracker
-          window.location.href = `/${restaurantId}/${tableNumber}`;
-        }}
+        onOrderMore={() => setShowTracker(false)}
       />
     );
   }
+
+  const menuSections = withTodaysSpecials(categories, toLocalDate(new Date())).map((section) =>
+    section.id === SPECIALS_CATEGORY_ID
+      ? { ...section, name: t('specials') }
+      : { ...section, name: localizedText(section, format.locale).name }
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 pb-32">
@@ -306,16 +308,19 @@ export default function CustomerMenuPage() {
                 <div>
                   <h1 className="text-xl font-bold text-white">{restaurant.name}</h1>
                   <span className="inline-block mt-0.5 text-xs font-medium text-brand-blue bg-white/90 rounded-full px-2 py-0.5">
-                    Table {tableNumber}
+                    {t('table', { number: format.number(Number(tableNumber)) })}
                   </span>
                 </div>
               </div>
+              <div className="flex items-center gap-2">
+              <LanguageSwitcher />
               {cart.length > 0 && (
                 <Badge className="bg-brand-orange gap-1">
                   <ShoppingCart className="h-3 w-3" />
-                  {cart.reduce((sum, item) => sum + item.quantity, 0)}
+                  {format.number(cart.reduce((sum, item) => sum + item.quantity, 0))}
                 </Badge>
               )}
+              </div>
             </div>
           </div>
         </div>
@@ -323,7 +328,7 @@ export default function CustomerMenuPage() {
         {/* Category quick-jump */}
         <div className="bg-gray-50/95 backdrop-blur border-b border-gray-100">
           <div className="max-w-4xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
-            {categories.map((category) => (
+            {menuSections.map((category) => (
               <a
                 key={category.id}
                 href={`#category-${category.id}`}
@@ -338,7 +343,18 @@ export default function CustomerMenuPage() {
 
       {/* Menu */}
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-8">
-        {categories.map((category) => (
+        {hasOpenBill && (
+          <div className="flex items-center justify-between gap-3 flex-wrap rounded-lg border border-brand-blue/20 bg-brand-blue/5 p-3">
+            <p className="text-sm text-brand-blue">
+              {t('addedToBill')}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => setShowTracker(true)}>
+              <Receipt className="h-4 w-4 mr-1.5" />
+              {t('viewOrders')}
+            </Button>
+          </div>
+        )}
+        {menuSections.map((category) => (
           <section key={category.id} id={`category-${category.id}`} className="scroll-mt-32">
             <h2 className="text-lg font-bold text-brand-blue mb-3">{category.name}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -346,6 +362,7 @@ export default function CustomerMenuPage() {
                 const cartItem = cart.find(
                   (ci) => ci.menuItem.id === item.id
                 );
+                const text = localizedText(item, format.locale);
                 return (
                   <Card
                     key={item.id}
@@ -356,7 +373,7 @@ export default function CustomerMenuPage() {
                         {item.image_url ? (
                           <Image
                             src={item.image_url}
-                            alt={item.name}
+                            alt={text.name}
                             width={64}
                             height={64}
                             className="object-cover rounded-lg h-16 w-16 shrink-0"
@@ -367,13 +384,13 @@ export default function CustomerMenuPage() {
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-medium text-sm">{item.name}</h3>
+                          <h3 className="font-medium text-sm">{text.name}</h3>
                           <p className="text-xs text-gray-500 line-clamp-1">
-                            {item.description}
+                            {text.description}
                           </p>
                           <div className="flex items-center justify-between mt-1.5">
                             <span className="font-bold text-sm text-brand-blue">
-                              ${item.price.toFixed(2)}
+                              {format.money(item.price)}
                             </span>
                             {cartItem ? (
                               <div className="flex items-center gap-1.5">
@@ -388,7 +405,7 @@ export default function CustomerMenuPage() {
                                   <Minus className="h-3.5 w-3.5" />
                                 </Button>
                                 <span className="w-5 text-center text-sm font-medium">
-                                  {cartItem.quantity}
+                                  {format.number(cartItem.quantity)}
                                 </span>
                                 <Button
                                   size="sm"
@@ -408,18 +425,18 @@ export default function CustomerMenuPage() {
                                 onClick={() => addToCart(item)}
                               >
                                 <Plus className="h-3.5 w-3.5 mr-1" />
-                                Add
+                                {t('add')}
                               </Button>
                             )}
                           </div>
                           {cartItem && (
                             <input
                               type="text"
-                              placeholder="Special instructions (e.g. no onions)"
+                              placeholder={t('instructionsPlaceholder')}
                               value={cartItem.special_instructions}
                               onChange={(e) => updateSpecialInstructions(item.id, e.target.value)}
                               className="mt-2 w-full text-xs border rounded px-2 py-1.5 min-h-[36px]"
-                              aria-label={`Special instructions for ${item.name}`}
+                              aria-label={t('instructionsLabel', { name: text.name })}
                             />
                           )}
                         </div>
@@ -443,18 +460,14 @@ export default function CustomerMenuPage() {
                   <ShoppingCart className="h-4 w-4" />
                 </div>
                 <span className="font-medium">
-                  {cart.reduce((sum, item) => sum + item.quantity, 0)} items
+                  {t('items', { count: format.number(cart.reduce((sum, item) => sum + item.quantity, 0)) })}
                 </span>
               </div>
-              <span className="font-bold text-lg text-brand-blue">${getCartTotal().toFixed(2)}</span>
+              <span className="font-bold text-lg text-brand-blue">{format.money(getCartTotal())}</span>
             </div>
             {errorMessage && (
               <div
-                className={`mb-3 p-3 text-sm rounded-md ${
-                  tableOccupied
-                    ? 'text-amber-800 bg-amber-50 border border-amber-200'
-                    : 'text-red-600 bg-red-50'
-                }`}
+                className="mb-3 p-3 text-sm rounded-md text-red-600 bg-red-50"
                 role="alert"
               >
                 {errorMessage}
@@ -466,7 +479,7 @@ export default function CustomerMenuPage() {
               onClick={placeOrder}
               disabled={submitting}
             >
-              {submitting ? 'Placing Order...' : 'Place Order'}
+              {submitting ? t('placing') : t('placeOrder')}
             </Button>
           </div>
         </div>

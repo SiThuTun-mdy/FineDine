@@ -94,7 +94,8 @@ app/
 | `tables`           | Physical tables with QR codes        |
 | `orders`           | Customer orders with status tracking |
 | `order_items`      | Line items within an order           |
-| `order_sessions`   | Active table sessions (prevents duplicates) |
+| `bills`            | One bill per table visit, shared by its orders |
+| `order_sessions`   | One session per order                |
 | `payments`         | Payment records with method and amount |
 | `profiles`         | User profiles with roles             |
 
@@ -105,6 +106,7 @@ app/
 | `order_status`        | `PENDING`, `ACCEPTED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`      |
 | `table_status`        | `AVAILABLE`, `OCCUPIED`, `WAITING_PAYMENT`, `CLEANING`                     |
 | `session_status`      | `ACTIVE`, `CLOSED`, `RELEASED`                                             |
+| `bill_status`         | `OPEN`, `PAID`, `VOID`                                                     |
 | `payment_method`      | `CASH`, `CARD`, `DIGITAL_WALLET`                                           |
 | `payment_status`      | `PENDING`, `COMPLETED`, `FAILED`, `REFUNDED`                               |
 | `order_payment_status`| `UNPAID`, `PAID`                                                           |

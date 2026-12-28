@@ -1,10 +1,14 @@
 "use client";
 
+import InstallButton from "@/components/pwa/InstallButton";
 import { createClient } from "@/lib/supabase/client";
 import { LogOut, ChevronDown } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useRef } from "react";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useRoleName } from '@/lib/useRoleName'
+import { useTranslations } from 'next-intl'
 
 interface UserProfile {
   full_name: string;
@@ -12,6 +16,8 @@ interface UserProfile {
 }
 
 export default function Header() {
+  const tr = useTranslations('app');
+  const tRole = useRoleName();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -66,12 +72,7 @@ export default function Header() {
     router.push("/login");
   };
 
-  const formatRole = (role: string) => {
-    return role
-      .split("_")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(" ");
-  };
+  const formatRole = (role: string) => tRole(role);
 
   const getInitials = (name: string) => {
     return name
@@ -109,6 +110,10 @@ export default function Header() {
 
         {/* Right: User Area */}
         <div className="flex items-center gap-3">
+          <InstallButton />
+
+          <LanguageSwitcher />
+
           {/* User Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <button
@@ -123,10 +128,10 @@ export default function Header() {
               {/* Name & Role */}
               <div className="hidden flex-col items-start text-left sm:flex">
                 <span className="text-sm font-semibold text-gray-900 leading-tight">
-                  {profile?.full_name || "User"}
+                  {profile?.full_name || tr('user')}
                 </span>
                 <span className="text-xs text-gray-500 leading-tight">
-                  {profile ? formatRole(profile.role) : "Loading..."}
+                  {profile ? formatRole(profile.role) : tr('loading')}
                 </span>
               </div>
 
@@ -143,7 +148,7 @@ export default function Header() {
                 {/* User Info Header */}
                 <div className="border-b border-gray-100 px-5 py-3.5">
                   <p className="text-sm font-semibold text-gray-900">
-                    {profile?.full_name || "User"}
+                    {profile?.full_name || tr('user')}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
                     {profile ? formatRole(profile.role) : ""}
@@ -158,7 +163,7 @@ export default function Header() {
                     className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-red-600 transition-all duration-150 hover:bg-red-50 hover:text-red-700"
                   >
                     <LogOut className="h-4 w-4 text-red-500" />
-                    Logout
+                    {tr('logout')}
                   </button>
                 </div>
               </div>

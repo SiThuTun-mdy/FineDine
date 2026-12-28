@@ -6,12 +6,19 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Trash2, Loader2, X, Plus, Armchair } from 'lucide-react'
+import { parseIntegerInput } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
+import { useFormat } from '@/lib/useFormat'
 
 interface Props {
     restaurantId: string
 }
 
 export default function TableManagementTab({ restaurantId }: Props) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
+    const format = useFormat()
     const [tables, setTables] = useState<Table[]>([])
     const [newTableNumber, setNewTableNumber] = useState('')
     const [newTableCapacity, setNewTableCapacity] = useState('4')
@@ -37,18 +44,18 @@ export default function TableManagementTab({ restaurantId }: Props) {
     const parseError = async (res: Response): Promise<string> => {
         try {
             const body = await res.json()
-            const message = body?.error?.message || body?.message || `Request failed (${res.status})`
+            const message = body?.error?.message || body?.message || tr('requestFailed', { status: res.status })
 
             if (message.includes('unique constraint') || message.includes('duplicate key')) {
-                return 'A table with this number already exists'
+                return tr('tableExists')
             }
             if (message.includes('foreign key')) {
-                return 'Cannot delete table: it has associated data'
+                return tr('tableHasData')
             }
 
             return message
         } catch {
-            return `Request failed (${res.status})`
+            return tr('requestFailed', { status: res.status })
         }
     }
 
@@ -59,13 +66,13 @@ export default function TableManagementTab({ restaurantId }: Props) {
 
     const handleAddTable = async () => {
         if (!newTableNumber) {
-            setErrorMessage('Table number is required')
+            setErrorMessage(tr('tableNumberRequired'))
             return
         }
 
-        const tableNum = parseInt(newTableNumber)
-        if (isNaN(tableNum) || tableNum <= 0) {
-            setErrorMessage('Table number must be a positive number')
+        const tableNum = parseIntegerInput(newTableNumber)
+        if (tableNum === null || tableNum <= 0) {
+            setErrorMessage(tr('tableNumberPositive'))
             return
         }
 
@@ -78,7 +85,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
             body: JSON.stringify({
                 restaurant_id: restaurantId,
                 table_number: tableNum,
-                capacity: parseInt(newTableCapacity) || 4,
+                capacity: parseIntegerInput(newTableCapacity) || 4,
             }),
         })
 
@@ -94,7 +101,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
         setErrorMessage(null)
         await fetchTables()
         setAddingTable(false)
-        showSuccess('Table added successfully')
+        showSuccess(tr('tableAdded'))
     }
 
     const openDeleteModal = (table: Table) => {
@@ -125,7 +132,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
         await fetchTables()
         setDeletingTableId(null)
         setTableToDelete(null)
-        showSuccess('Table deleted successfully')
+        showSuccess(tr('tableDeleted'))
     }
 
     const getStatusStyle = (status: string) => {
@@ -159,17 +166,16 @@ export default function TableManagementTab({ restaurantId }: Props) {
                         <div className="flex items-center justify-center h-12 w-12 rounded-full bg-red-100 text-red-600 mx-auto mb-4">
                             <Trash2 className="h-6 w-6" />
                         </div>
-                        <h3 className="text-lg font-semibold text-center mb-2">Delete Table</h3>
+                        <h3 className="text-lg font-semibold text-center mb-2">{tr('deleteTable')}</h3>
                         <p className="text-gray-500 text-center mb-6">
-                            Are you sure you want to delete Table #{tableToDelete?.table_number}?
-                            This action cannot be undone.
+                            {tr('deleteTableConfirm', { number: format.number(tableToDelete?.table_number ?? 0) })}
                         </p>
                         <div className="flex gap-3">
                             <Button variant="outline" onClick={() => setDeleteModalOpen(false)} className="flex-1">
-                                Cancel
+                                {tr('cancel')}
                             </Button>
                             <Button variant="destructive" onClick={handleDeleteTable} className="flex-1">
-                                Delete
+                                {tr('delete')}
                             </Button>
                         </div>
                     </div>
@@ -183,19 +189,19 @@ export default function TableManagementTab({ restaurantId }: Props) {
                         <div className="flex items-center justify-center h-8 w-8 rounded-lg bg-brand-blue/10 text-brand-blue">
                             <Armchair className="h-4 w-4" />
                         </div>
-                        <h3 className="text-base font-semibold text-gray-900">Tables</h3>
-                        <span className="text-xs text-gray-400 ml-auto">{tables.length} total</span>
+                        <h3 className="text-base font-semibold text-gray-900">{tr('tables')}</h3>
+                        <span className="text-xs text-gray-400 ml-auto">{tr('totalCount', { count: format.number(tables.length) })}</span>
                     </div>
 
                     {errorMessage && (
                         <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-xl text-sm border border-red-100">
-                            {errorMessage}
+                            {say(errorMessage)}
                         </div>
                     )}
 
                     {successMessage && (
                         <div className="mb-4 p-3 bg-emerald-50 text-emerald-700 rounded-xl text-sm border border-emerald-100">
-                            {successMessage}
+                            {say(successMessage)}
                         </div>
                     )}
 
@@ -203,8 +209,9 @@ export default function TableManagementTab({ restaurantId }: Props) {
                     <div className="flex flex-col sm:flex-row gap-3 mb-6">
                         <div className="flex gap-3">
                             <Input
-                                type="number"
-                                placeholder="Table No."
+                                type="text"
+                                inputMode="numeric"
+                                placeholder={tr('tableNo')}
                                 value={newTableNumber}
                                 onChange={(e) => setNewTableNumber(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && !addingTable && handleAddTable()}
@@ -212,12 +219,12 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                 disabled={addingTable}
                             />
                             <Input
-                                type="number"
-                                placeholder="Seats"
+                                type="text"
+                                inputMode="numeric"
+                                placeholder={tr('seatsLabel')}
                                 value={newTableCapacity}
                                 onChange={(e) => setNewTableCapacity(e.target.value)}
                                 className="w-20 sm:w-24 border-gray-200 focus:border-brand-blue focus:ring-brand-blue/20"
-                                min="1"
                                 disabled={addingTable}
                             />
                         </div>
@@ -265,7 +272,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                     )}
                                     <div className="text-center pt-1">
                                         <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-100 mx-auto mb-2">
-                                            <span className="text-xl font-bold text-gray-900">{table.table_number}</span>
+                                            <span className="text-xl font-bold text-gray-900">{format.number(table.table_number)}</span>
                                         </div>
                                         {table.name && (
                                             <div className="text-xs font-medium text-gray-600 mb-1">
@@ -274,7 +281,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                         )}
                                         <div className="flex items-center justify-center gap-1 text-xs text-gray-400 mb-3">
                                             <Armchair className="h-3 w-3" />
-                                            {table.capacity} seats
+                                            {tr('seats', { count: format.number(table.capacity) })}
                                         </div>
                                         <span
                                             className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${getStatusStyle(table.status)}`}
@@ -288,7 +295,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                         {tables.length === 0 && (
                             <div className="col-span-full text-center py-8">
                                 <Armchair className="h-10 w-10 text-gray-300 mx-auto mb-2" />
-                                <p className="text-sm text-gray-400">No tables yet</p>
+                                <p className="text-sm text-gray-400">{tr('noTables')}</p>
                             </div>
                         )}
                     </div>

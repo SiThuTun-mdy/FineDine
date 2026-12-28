@@ -63,6 +63,17 @@ Cashier processes payment → table released
 
 ---
 
+### 1.3 Language
+
+Fine Dine can be used in **English** or **Burmese (မြန်မာ)**.
+
+- **Switching:** tap the language button (မြန်မာ / English) on the guest menu, the sign-in page or the dashboard header. The choice is remembered on that device.
+- **Default for a restaurant:** the owner picks it under **Menu Management → Default language for guests and staff**. It applies until a person chooses their own.
+- **Menu text:** owners and managers can give each category and dish a Burmese name, and each dish a Burmese description. Anything left empty shows in English. Items without a Burmese name are marked **No Burmese name** in the owner's menu list.
+- **Prices** are in kyat, and numbers can be typed with Myanmar or Western digits. The highest price for a dish is 100,000 Ks.
+
+---
+
 ## 2. Customer Guide
 
 ### 2.1 Getting Started
@@ -87,7 +98,7 @@ Cashier processes payment → table released
 5. Confirm your items, quantities, and any special instructions.
 6. Tap **Place Order** to send it to the kitchen.
 
-> **Note**: Your order is linked to your table. Only one active session per table is allowed — if you have an unpaid bill, new orders will be blocked until it's settled.
+> **Want more?** Tap **Order more** on the tracking screen. Every order from your table goes on the same bill until it is paid, and each one is tracked separately.
 
 ### 2.4 Tracking Your Order
 
@@ -273,6 +284,8 @@ The manager dashboard provides:
 - **Table status grid**: Complete view of all tables and their statuses.
 - **Staff overview**: Which staff members are currently on shift.
 - **Quick stats**: Today's order count, revenue, and table turnover.
+- **Top dishes**: The 10 most-ordered dishes this week (from Monday) and this month, by servings. Cancelled and refunded orders are not counted. Only managers see this list.
+- **Today's Special**: Mark dishes to feature today. Customers see them in a section at the top of the menu, and they drop off the next day. Restaurant owners can do the same under Menu Management.
 
 ### 6.3 Operational Controls
 
@@ -332,6 +345,8 @@ The manager can view:
 | **Download QR (single)** | Tap **Download QR** to save an individual table's QR as a PNG. |
 | **Download QR (batch)** | Tap **Download All** to export all table QR codes at once for printing. |
 | **Regenerate QR codes** | If QR codes are compromised, use **Regenerate All** to create new codes for all tables. |
+
+**Editing the menu:** on the Menu tab, select the pencil next to a category to rename it, or next to an item to change its name, description, price or category. A new price applies to orders placed from then on; earlier orders keep the price they were placed at.
 
 ### 7.4 Staff Management
 
@@ -430,8 +445,8 @@ The manager can view:
 
 | Term | Definition |
 |------|------------|
-| **Active Session** | A table's current dining session. Only one active session per table at a time. |
-| **Bill** | A summary of ordered items, subtotal, tax, discounts, and total amount due. |
+| **Active Session** | An order in progress. Each order has its own session, so a table can have several. |
+| **Bill** | All orders from one table visit, with subtotal, tax, discounts, and total amount due. It closes when paid. |
 | **Category** | A grouping of menu items (e.g., Appetizers, Main Course, Desserts). |
 | **Menu Item** | An individual product available for order (name, description, price, image). |
 | **Order** | A set of one or more menu items placed by a customer at a table. |

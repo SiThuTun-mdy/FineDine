@@ -8,8 +8,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 export default function LoginPage() {
+  const tr = useTranslations('app');
+  const say = useServerMessage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,12 +45,16 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-sky-50 flex items-center justify-center">
       <div className="w-full max-w-md px-6">
+        <div className="flex justify-end mb-4">
+          <LanguageSwitcher />
+        </div>
+
         {/* Logo/Brand */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-4">
             <Image
               src="/logo.png"
-              alt="Fine Dine Logo"
+              alt={tr('logoLabel')}
               width={150}
               height={150}
               className="drop-shadow-[0_4px_24px_rgba(5,35,79,0.15)]"
@@ -53,9 +62,9 @@ export default function LoginPage() {
             />
           </div>
           <h1 className="text-3xl font-bold text-gray-900 tracking-tight">
-            Restaurant QR Order
+            {tr('loginTitle')}
           </h1>
-          <p className="text-gray-500 mt-2">Sign in to your dashboard</p>
+          <p className="text-gray-500 mt-2">{tr('signInPrompt')}</p>
         </div>
 
         {/* Login card */}
@@ -63,7 +72,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-5">
             {error && (
               <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
-                <p className="text-red-600 text-sm">{error}</p>
+                <p className="text-red-600 text-sm">{say(error)}</p>
               </div>
             )}
 
@@ -72,7 +81,7 @@ export default function LoginPage() {
                 htmlFor="email"
                 className="text-gray-700 text-sm font-medium"
               >
-                Email
+                {tr('email')}
               </label>
               <Input
                 id="email"
@@ -90,7 +99,7 @@ export default function LoginPage() {
                 htmlFor="password"
                 className="text-gray-700 text-sm font-medium"
               >
-                Password
+                {tr('password')}
               </label>
               <Input
                 id="password"
@@ -111,11 +120,11 @@ export default function LoginPage() {
               {loading ? (
                 <div className="flex items-center gap-2">
                   <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  Signing in...
+                  {tr('signingIn')}
                 </div>
               ) : (
                 <span className="flex items-center justify-center gap-2">
-                  Sign in
+                  {tr('signIn')}
                   <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               )}
@@ -125,15 +134,15 @@ export default function LoginPage() {
 
         {/* Footer */}
         <p className="text-center text-gray-400 text-xs mt-6">
-          QR-based ordering system for restaurants
+          {tr('tagline')}
         </p>
         <p className="text-center text-xs mt-2">
           <Link href="/qa-manual" className="text-brand-orange hover:underline">
-            Demo Guide &amp; accounts
+            {tr('demoGuide')}
           </Link>
           <span className="text-gray-300 mx-2">·</span>
           <Link href="/user-manual" className="text-brand-orange hover:underline">
-            User Manual
+            {tr('userManual')}
           </Link>
         </p>
       </div>

@@ -103,3 +103,27 @@
   background-size: 200% 100%;
   animation: shimmer 2s infinite;
 }
+
+.font-app {
+  font-family: var(--font-inter), var(--font-myanmar), sans-serif;
+}
+
+/* Burmese stacks marks above and below the line, and must not be letter-spaced */
+html[lang='my'] body,
+html[lang='my'] .leading-none,
+html[lang='my'] .leading-tight {
+  line-height: 1.8;
+}
+
+html[lang='my'] * {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+html[lang='my'] .text-xs {
+  line-height: 1.4rem;
+}
+
+html[lang='my'] .text-sm {
+  line-height: 1.6rem;
+}

@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Restaurant } from '@restaurant-qr/shared'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
 
 interface RestaurantFormDialogProps {
     mode: 'create' | 'edit'
@@ -19,6 +21,8 @@ export default function RestaurantFormDialog({
     onSaved,
     onClose,
 }: RestaurantFormDialogProps) {
+    const tr = useTranslations('app')
+    const say = useServerMessage()
     const [name, setName] = useState(restaurant?.name ?? '')
     const [description, setDescription] = useState(restaurant?.description ?? '')
     const [phone, setPhone] = useState(restaurant?.phone ?? '')
@@ -46,7 +50,7 @@ export default function RestaurantFormDialog({
         setSaving(true)
 
         if (mode === 'edit' && !restaurant) {
-            setErrorMessage('No restaurant selected')
+            setErrorMessage(tr('noRestaurantSelected'))
             setSaving(false)
             return
         }
@@ -58,10 +62,9 @@ export default function RestaurantFormDialog({
 
         const method = mode === 'create' ? 'POST' : 'PUT'
 
-        const body =
-            mode === 'create'
-                ? { name, description, phone, email, address, tax_rate: Number(taxRate) }
-                : { name, description, phone, email, address, tax_rate: Number(taxRate) }
+        // The tax rate may be typed with Myanmar digits
+        const westernRate = taxRate.replace(/[၀-၉]/g, (digit) => String(digit.charCodeAt(0) - '၀'.charCodeAt(0)))
+        const body = { name, description, phone, email, address, tax_rate: Number(westernRate) }
 
         const response = await fetch(url, {
             method,
@@ -72,9 +75,9 @@ export default function RestaurantFormDialog({
         if (!response.ok) {
             try {
                 const { error } = await response.json()
-                setErrorMessage(error?.message ?? 'Failed to save restaurant')
+                setErrorMessage(error?.message ?? tr('saveRestaurantFailed'))
             } catch {
-                setErrorMessage('Failed to save restaurant')
+                setErrorMessage(tr('saveRestaurantFailed'))
             }
             setSaving(false)
             return
@@ -101,7 +104,7 @@ export default function RestaurantFormDialog({
             <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
                 <CardHeader>
                     <CardTitle>
-                        {mode === 'create' ? 'Add Restaurant' : 'Edit Restaurant'}
+                        {mode === 'create' ? tr('addRestaurant') : tr('editRestaurant')}
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -110,12 +113,12 @@ export default function RestaurantFormDialog({
                             className="p-3 text-sm text-red-600 bg-red-50 rounded-md"
                             role="alert"
                         >
-                            {errorMessage}
+                            {say(errorMessage)}
                         </div>
                     )}
                     <div>
                         <label htmlFor="restaurant-name" className="text-sm font-medium">
-                            Name *
+                            {tr('nameStar')}
                         </label>
                         <Input
                             id="restaurant-name"
@@ -135,7 +138,7 @@ export default function RestaurantFormDialog({
                     </div>
                     <div>
                         <label htmlFor="restaurant-phone" className="text-sm font-medium">
-                            Phone
+                            {tr('phone')}
                         </label>
                         <Input
                             id="restaurant-phone"
@@ -156,7 +159,7 @@ export default function RestaurantFormDialog({
                     </div>
                     <div>
                         <label htmlFor="restaurant-address" className="text-sm font-medium">
-                            Address
+                            {tr('address')}
                         </label>
                         <Input
                             id="restaurant-address"
@@ -166,14 +169,12 @@ export default function RestaurantFormDialog({
                     </div>
                     <div>
                         <label htmlFor="restaurant-tax-rate" className="text-sm font-medium">
-                            Tax Rate (0-1)
+                            {tr('taxRateRange')}
                         </label>
                         <Input
                             id="restaurant-tax-rate"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="1"
+                            type="text"
+                            inputMode="decimal"
                             value={taxRate}
                             onChange={(e) => setTaxRate(e.target.value)}
                         />
@@ -181,7 +182,7 @@ export default function RestaurantFormDialog({
                     {mode === 'edit' && (
                         <div>
                             <label htmlFor="restaurant-logo" className="text-sm font-medium">
-                                Logo
+                                {tr('logo')}
                             </label>
                             <Input
                                 id="restaurant-logo"
@@ -191,7 +192,7 @@ export default function RestaurantFormDialog({
                             />
                             {restaurant?.logo_url && (
                                 <p className="text-xs text-muted-foreground mt-1">
-                                    Current logo uploaded
+                                    {tr('logoCurrent')}
                                 </p>
                             )}
                         </div>

@@ -1,6 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { updateRestaurant, deleteRestaurant, toggleRestaurantActive } from '@/lib/services/restaurantService'
+import { isLocale } from '@restaurant-qr/shared'
 
 export async function PUT(
     request: Request,
@@ -37,7 +38,7 @@ export async function PUT(
     }
 
     // Allowlist: only these fields can be updated via this route
-    const ALLOWED_FIELDS = ['name', 'description', 'phone', 'email', 'address', 'tax_rate', 'is_active', 'logo_url'] as const
+    const ALLOWED_FIELDS = ['name', 'description', 'phone', 'email', 'address', 'tax_rate', 'is_active', 'logo_url', 'default_locale'] as const
     const filtered: Record<string, unknown> = {}
     for (const key of ALLOWED_FIELDS) {
         if (key in body) {
@@ -47,6 +48,10 @@ export async function PUT(
 
     if (Object.keys(filtered).length === 0) {
         return err('VALIDATION_ERROR', 'No valid fields to update', 400)
+    }
+
+    if ('default_locale' in filtered && !isLocale(filtered.default_locale)) {
+        return err('VALIDATION_ERROR', 'default_locale must be "en" or "my"', 400)
     }
 
     const result = await updateRestaurant(supabase, params.restaurantId, filtered)

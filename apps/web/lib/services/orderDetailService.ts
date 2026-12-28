@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Translations } from '@restaurant-qr/shared'
 
 export interface OrderDetailItem {
     id: string;
     quantity: number;
     unit_price: number;
     special_instructions: string | null;
-    menu_item: { name: string };
+    menu_item: { name: string; translations?: Translations };
 }
 
 export interface OrderDetail {
@@ -48,7 +49,7 @@ export async function getOrderDetail(
                 quantity,
                 unit_price,
                 special_instructions,
-                menu_item:menu_items(name)
+                menu_item:menu_items(name, translations)
             )
         `)
         .eq('id', orderId)

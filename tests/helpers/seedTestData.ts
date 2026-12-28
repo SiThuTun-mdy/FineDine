@@ -117,7 +117,7 @@ export async function seedTestData(
 
     for (const role of ROLES) {
         const email = `${role}${callId}@test.local`
-        const password = 'test-password-123'
+        const password = 'Test-password-123'
 
         const userId = await ensureUser(serviceClient, email, password, {
             role,

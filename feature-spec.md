@@ -178,8 +178,8 @@ AVAILABLE → OCCUPIED → WAITING_PAYMENT → AVAILABLE
 2. Cashier views order summary with tax and discounts
 3. Customer selects payment method
 4. Cashier confirms payment → payment record created
-5. Order status auto-updates to COMPLETED
-6. Table session closed, table released
+5. Every order on the bill auto-updates to COMPLETED
+6. Bill and its sessions closed, table released
 
 ---
 
@@ -190,12 +190,12 @@ AVAILABLE → OCCUPIED → WAITING_PAYMENT → AVAILABLE
 
 | Sub-feature                  | Description                                                           |
 | ---------------------------- | --------------------------------------------------------------------- |
-| Auto-create session          | Session created when first order placed for a table                   |
+| Shared bill                  | First order opens a bill for the table; later orders join it          |
+| Session per order            | Each order has its own session and status                             |
 | Atomic session locking       | Prevents race conditions with concurrent order attempts               |
-| Duplicate order prevention   | Block new orders if unpaid session exists                             |
-| Session auto-close           | Close session after payment is processed                              |
+| Auto-close                   | Paying closes the bill and every session on it                        |
 | Manual table release         | Staff can release table, cancelling any unpaid orders                 |
-| Order locking                | No new orders allowed until current session payment completes         |
+| Payment readiness            | A bill can be paid once every order on it is ready or cancelled       |
 
 **Session States:**
 ```
@@ -204,11 +204,18 @@ ACTIVE (unpaid orders exist) → CLOSED (payment completed)
                             RELEASED (staff manually released)
 ```
 
+**Bill States:**
+```
+OPEN (first order placed) → PAID (payment completed)
+                          ↓
+                        VOID (staff manually released the table)
+```
+
 **User Flow:**
-1. Customer scans QR → system checks for existing active session
-2. If no session → create session, allow ordering
-3. If active session with unpaid orders → block new orders, show "Please pay current bill"
-4. After payment → session closed, table available for new session
+1. Customer scans QR → system checks for an open bill on the table
+2. If no open bill → the order opens one
+3. If a bill is open → the order is added to it, with its own session and status
+4. After payment → bill and sessions closed; the next order opens a new bill
 
 ---
 
@@ -368,6 +375,7 @@ Super Admin
 | `order_items`     | Active session only    | Own restaurant       | Owner/Manager/Waiter | Super Admin (all)    |
 | `order_sessions`  | Active only            | Own restaurant       | Owner/Manager/Cashier | Super Admin (all)   |
 | `payments`        | ❌                     | Own restaurant       | Cashier/Manager      | Super Admin (all)    |
+| `bills`           | Open or paid only      | Own, except Kitchen  | ❌ (functions only)  | Super Admin (read)   |
 | `profiles`        | Own only               | Own restaurant       | Owner/Manager        | Super Admin (all)    |
 
 #### Access Control Implementation
@@ -453,8 +461,8 @@ RLS Policies
 
 ### Database & Backend
 
-- [ ] All 9 tables created with correct constraints and foreign keys
-- [ ] All 7 enum types defined and enforced
+- [ ] All 10 tables created with correct constraints and foreign keys
+- [ ] All 8 enum types defined and enforced
 - [ ] All 45 RLS policies active and tested for every role
 - [ ] All 8 indexes created for query performance
 - [ ] `create_order_with_session()` atomic function working
@@ -540,11 +548,11 @@ RLS Policies
 
 ### Feature 7: Table Session Management
 
-- [ ] Session auto-created on first order for a table
-- [ ] Only ONE active session per table enforced
-- [ ] Concurrent order attempts blocked (atomic locking via `SELECT FOR UPDATE`)
-- [ ] New orders blocked when unpaid session exists
-- [ ] Session auto-closed after payment
+- [ ] Bill auto-created on first order for a table
+- [ ] Only ONE open bill per table enforced
+- [ ] Concurrent orders share one bill (atomic locking via `SELECT FOR UPDATE`)
+- [ ] Later orders join the open bill, each with its own session
+- [ ] Bill and sessions auto-closed after payment
 - [ ] Manual table release cancels unpaid orders
 - [ ] Table status correctly updated on session state changes
 

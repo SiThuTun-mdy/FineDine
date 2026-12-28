@@ -8,12 +8,16 @@ import { Building2, Users, Store } from 'lucide-react';
 import RestaurantFormDialog from './RestaurantFormDialog';
 import InviteOwnerDialog from './InviteOwnerDialog';
 import type { Restaurant } from '@restaurant-qr/shared';
+import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
 
 interface UserCount {
   total: number;
 }
 
 export default function SuperAdminDashboard() {
+  const tr = useTranslations('app');
+  const format = useFormat()
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [userCount, setUserCount] = useState<UserCount>({ total: 0 });
   const [loading, setLoading] = useState(true);
@@ -97,8 +101,8 @@ export default function SuperAdminDashboard() {
               <Building2 className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">Super Admin Dashboard</h1>
-              <p className="text-sm text-white/60 mt-0.5">System overview and management</p>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('superAdminDashboard')}</h1>
+              <p className="text-sm text-white/60 mt-0.5">{tr('systemOverview')}</p>
             </div>
           </div>
         </div>
@@ -109,39 +113,39 @@ export default function SuperAdminDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Restaurants</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalRestaurants')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-blue/10 text-brand-blue shrink-0">
                 <Store className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-blue">{restaurants.length}</div>
+              <div className="text-2xl font-bold text-brand-blue">{format.number(restaurants.length)}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Active Restaurants</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('activeRestaurants')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-emerald-100 text-emerald-600 shrink-0">
                 <Building2 className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-emerald-600">
-                {restaurants.filter((r) => r.is_active).length}
+                {format.number(restaurants.filter((r) => r.is_active).length)}
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-600">Total Users</CardTitle>
+              <CardTitle className="text-sm font-medium text-gray-600">{tr('totalUsers')}</CardTitle>
               <div className="flex items-center justify-center h-8 w-8 rounded-full bg-brand-orange/10 text-brand-orange shrink-0">
                 <Users className="h-4 w-4" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-brand-orange">{userCount.total}</div>
+              <div className="text-2xl font-bold text-brand-orange">{format.number(userCount.total)}</div>
             </CardContent>
           </Card>
         </div>
@@ -151,10 +155,10 @@ export default function SuperAdminDashboard() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Restaurants</CardTitle>
-                <CardDescription>Manage all restaurants in the system</CardDescription>
+                <CardTitle>{tr('restaurants')}</CardTitle>
+                <CardDescription>{tr('manageRestaurants')}</CardDescription>
               </div>
-              <Button onClick={() => setDialogState({ mode: 'create' })}>Add Restaurant</Button>
+              <Button onClick={() => setDialogState({ mode: 'create' })}>{tr('addRestaurant')}</Button>
             </div>
           </CardHeader>
           <CardContent>
@@ -167,7 +171,7 @@ export default function SuperAdminDashboard() {
                   <div>
                     <h3 className="font-medium">{restaurant.name}</h3>
                     <p className="text-sm text-muted-foreground">
-                      Created: {new Date(restaurant.created_at).toLocaleDateString()}
+                      {tr('createdOn', { date: format.date(restaurant.created_at) })}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -189,7 +193,7 @@ export default function SuperAdminDashboard() {
                       />
                     </button>
                     <span className="text-sm text-muted-foreground w-16">
-                      {restaurant.is_active ? 'Active' : 'Inactive'}
+                      {restaurant.is_active ? tr('activeState') : tr('inactiveState')}
                     </span>
                     <Button
                       variant="outline"
@@ -201,14 +205,14 @@ export default function SuperAdminDashboard() {
                         })
                       }
                     >
-                      Invite Owner
+                      {tr('inviteOwner')}
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setDialogState({ mode: 'edit', restaurant })}
                     >
-                      Edit
+                      {tr('edit')}
                     </Button>
                   </div>
                 </div>

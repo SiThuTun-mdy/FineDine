@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { CategoryInput, MenuItemInput } from '@restaurant-qr/shared'
+import type { CategoryInput, MenuItemDetailsInput, MenuItemInput } from '@restaurant-qr/shared'
 
 // ============================================================================
 // CATEGORY FUNCTIONS
@@ -7,6 +7,17 @@ import type { CategoryInput, MenuItemInput } from '@restaurant-qr/shared'
 
 export type CategoryResult = { id: string } | { error: string }
 export type UpdateResult = { success: true } | { error: string }
+
+/** Returned when no row changed: it does not exist, or row level security hides it from the caller. */
+export const CATEGORY_NOT_FOUND = 'Category not found'
+export const MENU_ITEM_NOT_FOUND = 'Menu item not found'
+export const CATEGORY_MISMATCH = 'Category does not belong to this restaurant'
+
+export type MenuItemChanges = MenuItemDetailsInput & {
+    is_available?: boolean
+    image_url?: string | null
+    special_date?: string | null
+}
 
 export async function createCategory(
     client: SupabaseClient,
@@ -36,13 +47,18 @@ export async function updateCategory(
     categoryId: string,
     input: Partial<CategoryInput>
 ): Promise<UpdateResult> {
-    const { error } = await client
+    const { data, error } = await client
         .from('categories')
         .update(input)
         .eq('id', categoryId)
+        .select('id')
 
     if (error) {
         return { error: error.message }
+    }
+
+    if (!data?.length) {
+        return { error: CATEGORY_NOT_FOUND }
     }
 
     return { success: true }
@@ -82,7 +98,7 @@ export async function createMenuItem(
         .single()
 
     if (catError || !category) {
-        return { error: 'Category does not belong to this restaurant' }
+        return { error: CATEGORY_MISMATCH }
     }
 
     const { data, error } = await client
@@ -105,6 +121,52 @@ export async function createMenuItem(
     }
 
     return { id: data.id }
+}
+
+export async function updateMenuItem(
+    client: SupabaseClient,
+    menuItemId: string,
+    changes: MenuItemChanges
+): Promise<UpdateResult> {
+    // Cross-tenant check: an item may only move within its own restaurant
+    if (changes.category_id) {
+        const { data: item } = await client
+            .from('menu_items')
+            .select('restaurant_id')
+            .eq('id', menuItemId)
+            .maybeSingle()
+
+        if (!item) {
+            return { error: MENU_ITEM_NOT_FOUND }
+        }
+
+        const { data: category } = await client
+            .from('categories')
+            .select('id')
+            .eq('id', changes.category_id)
+            .eq('restaurant_id', item.restaurant_id)
+            .maybeSingle()
+
+        if (!category) {
+            return { error: CATEGORY_MISMATCH }
+        }
+    }
+
+    const { data, error } = await client
+        .from('menu_items')
+        .update(changes)
+        .eq('id', menuItemId)
+        .select('id')
+
+    if (error) {
+        return { error: error.message }
+    }
+
+    if (!data?.length) {
+        return { error: MENU_ITEM_NOT_FOUND }
+    }
+
+    return { success: true }
 }
 
 export async function deleteMenuItem(

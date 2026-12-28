@@ -184,7 +184,7 @@ describe('PUT /api/menu-items/[menuItemId]', () => {
             {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', Cookie: cookie },
-                body: JSON.stringify({ price: 999 }),
+                body: JSON.stringify({ restaurant_id: 'another' }),
                 redirect: 'manual',
             }
         )

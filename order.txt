@@ -48,8 +48,8 @@ Restaurant QR Order System
 8. **Table Session Management**
    - Create active sessions when orders are placed
    - Atomic session locking to prevent race conditions
-   - Block new orders if unpaid session exists
-   - Auto-close sessions after payment
+   - Add later orders to the table's open bill, each with its own session
+   - Auto-close the bill and its sessions after payment
    - Manual table release by staff (cancels unpaid orders)
 
 9. **Role & Permission Management**

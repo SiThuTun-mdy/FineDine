@@ -1,7 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { categorySchema } from '@restaurant-qr/shared'
-import { updateCategory, deleteCategory } from '@/lib/services/menuService'
+import { updateCategory, deleteCategory, CATEGORY_NOT_FOUND } from '@/lib/services/menuService'
 
 const ALLOWED_ROLES_UPDATE = ['restaurant_owner', 'manager', 'super_admin']
 const ALLOWED_ROLES_DELETE = ['restaurant_owner', 'super_admin']
@@ -42,7 +42,9 @@ export async function PUT(
     const result = await updateCategory(supabase, params.categoryId, parsed.data)
 
     if ('error' in result) {
-        return err('INTERNAL_ERROR', result.error, 500)
+        return result.error === CATEGORY_NOT_FOUND
+            ? err('NOT_FOUND', result.error, 404)
+            : err('INTERNAL_ERROR', result.error, 500)
     }
 
     return ok(result, 200)

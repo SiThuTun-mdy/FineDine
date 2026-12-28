@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { RESTAURANT_COOKIE, RESTAURANT_HEADER } from '@/i18n/cookie';
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next();
@@ -39,6 +40,8 @@ export async function middleware(request: NextRequest) {
 
   // Customer menu route (public)
   const isCustomerMenu = /^\/[a-f0-9-]+\/\d+$/.test(request.nextUrl.pathname);
+  const menuRestaurantId = isCustomerMenu ? request.nextUrl.pathname.split('/')[1] : null;
+  let staffRestaurantId: string | null = null;
 
   if (!user && !isPublicRoute && !isCustomerMenu) {
     // No user, redirect to login
@@ -56,6 +59,7 @@ export async function middleware(request: NextRequest) {
       .single();
 
     if (profile) {
+      staffRestaurantId = profile.restaurant_id;
       const pathname = request.nextUrl.pathname;
 
       // Role-based routing
@@ -102,11 +106,37 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  return response;
+  return withRestaurant(
+    request,
+    response,
+    menuRestaurantId,
+    menuRestaurantId ?? staffRestaurantId ?? request.cookies.get(RESTAURANT_COOKIE)?.value ?? null
+  );
+}
+
+/** Tells the page whose default language applies, keeping any refreshed session cookies. */
+function withRestaurant(
+  request: NextRequest,
+  response: NextResponse,
+  menuRestaurantId: string | null,
+  restaurantId: string | null
+) {
+  const headers = new Headers(request.headers);
+  // Never trust a value sent by the browser
+  headers.delete(RESTAURANT_HEADER);
+  if (restaurantId) headers.set(RESTAURANT_HEADER, restaurantId);
+
+  const next = NextResponse.next({ request: { headers } });
+  response.cookies.getAll().forEach((cookie) => next.cookies.set(cookie));
+  if (menuRestaurantId) {
+    next.cookies.set(RESTAURANT_COOKIE, menuRestaurantId, { path: '/', sameSite: 'lax', maxAge: 60 * 60 * 24 });
+  }
+
+  return next;
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

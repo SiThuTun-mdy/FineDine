@@ -14,12 +14,18 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import { useServerMessage } from '@/lib/useServerMessage'
+import { localizedText } from '@restaurant-qr/shared'
+import type { Translations } from '@restaurant-qr/shared'
 
 interface OrderItem {
   id: string;
   quantity: number;
   special_instructions: string | null;
   menu_item: {
+    translations?: Translations;
     name: string;
   };
 }
@@ -68,13 +74,17 @@ const nextStatus: Record<string, string> = {
   PREPARING: "READY",
 };
 
-const nextStatusLabel: Record<string, string> = {
-  PENDING: "Accept?",
-  ACCEPTED: "Cooking?",
-  PREPARING: "Ready?",
+const nextStatusLabel: Record<string, 'askAccept' | 'askCooking' | 'askReady'> = {
+  PENDING: 'askAccept',
+  ACCEPTED: 'askCooking',
+  PREPARING: 'askReady',
 };
 
 export default function KitchenDashboard() {
+  const tr = useTranslations('app');
+  const tStatus = useTranslations('statusCode');
+  const say = useServerMessage();
+  const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -108,7 +118,7 @@ export default function KitchenDashboard() {
           id,
           quantity,
           special_instructions,
-          menu_item:menu_items(name)
+          menu_item:menu_items(name, translations)
         )
       `,
       )
@@ -146,7 +156,7 @@ export default function KitchenDashboard() {
 
     if (!response.ok) {
       const { error } = await response.json();
-      setErrorMessage(error?.message ?? "Failed to update order status");
+      setErrorMessage(error?.message ?? tr('updateStatusFailed'));
       setUpdatingOrderId(null);
       return;
     }
@@ -175,10 +185,10 @@ export default function KitchenDashboard() {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-white">
-                Kitchen Dashboard
+                {tr('kitchenDashboard')}
               </h1>
               <p className="text-sm text-white/60 mt-0.5">
-                {orders.length} active order{orders.length !== 1 ? "s" : ""}
+                {tr('activeOrderTotal', { count: orders.length, shown: format.number(orders.length) })}
               </p>
             </div>
           </div>
@@ -193,7 +203,7 @@ export default function KitchenDashboard() {
             role="alert"
           >
             <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
-            <p className="text-red-600 text-sm">{errorMessage}</p>
+            <p className="text-red-600 text-sm">{say(errorMessage)}</p>
           </div>
         )}
 
@@ -203,9 +213,9 @@ export default function KitchenDashboard() {
             <div className="p-6 bg-white border border-gray-200 rounded-2xl mb-4">
               <ChefHat className="h-16 w-16 text-gray-300" />
             </div>
-            <p className="text-gray-500 text-lg">No pending orders</p>
+            <p className="text-gray-500 text-lg">{tr('noPendingOrders')}</p>
             <p className="text-gray-400 text-sm mt-1">
-              New orders will appear here
+              {tr('newOrdersAppear')}
             </p>
           </div>
         ) : (
@@ -225,7 +235,7 @@ export default function KitchenDashboard() {
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <h3 className="text-xl font-bold text-brand-blue">
-                          Table {order.table.table_number}
+                          {tr('table', { number: format.number(order.table.table_number) })}
                         </h3>
                         {order.table.name && (
                           <p className="text-gray-400 text-xs mt-0.5">
@@ -238,7 +248,7 @@ export default function KitchenDashboard() {
                       >
                         <span className="flex items-center gap-1.5">
                           {config.icon}
-                          {order.status}
+                          {tStatus(order.status)}
                         </span>
                       </Badge>
                     </div>
@@ -246,7 +256,7 @@ export default function KitchenDashboard() {
                     {/* Time */}
                     <div className="flex items-center gap-2 text-gray-400 text-xs mb-4">
                       <Clock className="h-3.5 w-3.5" />
-                      {new Date(order.created_at).toLocaleTimeString()}
+                      {format.time(order.created_at)}
                     </div>
 
                     {/* Order items */}
@@ -258,9 +268,9 @@ export default function KitchenDashboard() {
                         >
                           <span className="text-gray-700">
                             <span className="text-brand-orange font-medium">
-                              {item.quantity}x
+                              {format.number(item.quantity)}x
                             </span>{" "}
-                            {item.menu_item.name}
+                            {localizedText(item.menu_item, format.locale).name}
                           </span>
                           {item.special_instructions && (
                             <span className="text-brand-orange/80 text-xs ml-2 italic">
@@ -292,7 +302,7 @@ export default function KitchenDashboard() {
                             )
                           }
                           disabled={updatingOrderId === order.id}
-                          aria-label={`Mark order as ${nextStatus[order.status]}`}
+                          aria-label={tr('markOrderAs', { status: tStatus(nextStatus[order.status]) })}
                         >
                           {updatingOrderId === order.id ? (
                             <Loader2 className="h-4 w-4 mr-1.5 shrink-0 animate-spin" />
@@ -300,7 +310,7 @@ export default function KitchenDashboard() {
                             <CheckCircle className="h-4 w-4 mr-1.5 shrink-0" />
                           )}
                           <span className="truncate">
-                            {nextStatusLabel[order.status]}
+                            {tr(nextStatusLabel[order.status])}
                           </span>
                         </Button>
                       )}
@@ -312,10 +322,10 @@ export default function KitchenDashboard() {
                             className="flex-1 min-w-0 py-5 rounded-xl border-red-200 text-red-600 hover:bg-red-100 hover:text-red-800 transition-colors"
                             onClick={() => setRejectingOrderId(order.id)}
                             disabled={updatingOrderId === order.id}
-                            aria-label="Reject order"
+                            aria-label={tr('rejectOrderLabel')}
                           >
                             <X className="h-4 w-4 mr-1.5 shrink-0" />
-                            <span className="truncate">Reject</span>
+                            <span className="truncate">{tr('reject')}</span>
                           </Button>
                         )}
                     </div>
@@ -350,11 +360,10 @@ export default function KitchenDashboard() {
                 <AlertCircle className="h-8 w-8 text-red-500" />
               </div>
               <h3 className="text-lg font-semibold text-brand-blue mb-2">
-                Reject Order?
+                {tr('rejectOrderQuestion')}
               </h3>
               <p className="text-gray-500 text-sm mb-6">
-                This order will be cancelled and removed from the queue. This
-                action cannot be undone.
+                {tr('rejectOrderBody')}
               </p>
               <div className="flex gap-3">
                 <Button
@@ -362,7 +371,7 @@ export default function KitchenDashboard() {
                   className="flex-1 text-gray-500 hover:text-gray-900 hover:bg-gray-100"
                   onClick={() => setRejectingOrderId(null)}
                 >
-                  Cancel
+                  {tr('cancel')}
                 </Button>
                 <Button
                   className="flex-1 bg-red-500 hover:bg-red-600 text-white"
@@ -371,7 +380,7 @@ export default function KitchenDashboard() {
                     setRejectingOrderId(null);
                   }}
                 >
-                  Reject Order
+                  {tr('rejectOrder')}
                 </Button>
               </div>
             </div>

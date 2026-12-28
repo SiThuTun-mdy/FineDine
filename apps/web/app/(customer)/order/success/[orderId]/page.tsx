@@ -15,12 +15,17 @@ import {
     Star,
 } from 'lucide-react'
 import Link from 'next/link'
+import { calculateBill, chargeableOrders } from '@/lib/bill'
+import { useFormat } from '@/lib/useFormat'
+import { useTranslations } from 'next-intl'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface OrderItem {
     id: string
     quantity: number
     unit_price: number
-    menu_item: { name: string }
+    menu_item: { name: string; translations?: Translations }
 }
 
 interface OrderData {
@@ -32,9 +37,24 @@ interface OrderData {
     table: { id: string; table_number: number; name: string | null }
     restaurant: { name: string; tax_rate: number }
     order_items: OrderItem[]
+    bill: {
+        orders: {
+            id: string
+            status: string
+            payment_status: string
+            created_at: string
+            order_items: OrderItem[]
+        }[]
+    } | null
 }
 
 export default function PaymentSuccessPage() {
+    const format = useFormat()
+    const t = useTranslations('receipt')
+    const tRating = useTranslations('rating')
+    const tPayment = useTranslations('paymentStatus')
+    const tMenu = useTranslations('menu')
+    const tTracker = useTranslations('tracker')
     const params = useParams()
     const orderId = params.orderId as string
 
@@ -58,13 +78,13 @@ export default function PaymentSuccessPage() {
                 const data = await res.json()
 
                 if (!res.ok) {
-                    setError(data.error?.message || 'Order not found')
+                    setError((format.locale === 'en' && data.error?.message) || t('notFound'))
                     return
                 }
 
                 setOrder(data.data)
             } catch {
-                setError('Failed to load order details')
+                setError(t('loadFailed'))
             } finally {
                 setLoading(false)
             }
@@ -75,7 +95,7 @@ export default function PaymentSuccessPage() {
 
     const handleRateSubmit = async () => {
         if (!overallRating) {
-            setRatingError('Please select an overall rating')
+            setRatingError(tRating('selectOverall'))
             return
         }
 
@@ -98,13 +118,13 @@ export default function PaymentSuccessPage() {
             const data = await res.json()
 
             if (!res.ok) {
-                setRatingError(data.error?.message || 'Failed to submit rating')
+                setRatingError((format.locale === 'en' && data.error?.message) || tRating('failed'))
                 return
             }
 
             setRated(true)
         } catch {
-            setRatingError('Something went wrong. Please try again.')
+            setRatingError(tRating('wentWrong'))
         } finally {
             setSubmitting(false)
         }
@@ -123,33 +143,35 @@ export default function PaymentSuccessPage() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
                 <div className="text-center px-4">
                     <UtensilsCrossed className="h-10 w-10 mx-auto text-gray-300 mb-3" />
-                    <h1 className="text-2xl font-bold mb-2">Order not found</h1>
-                    <p className="text-gray-500">{error || 'This order may have expired.'}</p>
+                    <h1 className="text-2xl font-bold mb-2">{t('notFound')}</h1>
+                    <p className="text-gray-500">{error || t('expired')}</p>
                 </div>
             </div>
         )
     }
 
-    const subtotal = order.order_items.reduce(
-        (sum, item) => sum + item.unit_price * item.quantity,
-        0
+    // The payment covers every order on the bill, not only the one in the URL
+    const paidOrders = chargeableOrders(order.bill?.orders ?? [order]).sort((a, b) =>
+        a.created_at.localeCompare(b.created_at)
     )
-    const taxAmount = subtotal * order.restaurant.tax_rate
-    const total = subtotal + taxAmount
+    const { subtotal, tax: taxAmount, total } = calculateBill(paidOrders, order.restaurant.tax_rate)
 
-    const tableName = order.table.name || `Table ${order.table.table_number}`
+    const tableName = order.table.name || tMenu('table', { number: format.number(order.table.table_number) })
 
     return (
         <div className="min-h-screen bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
             <div className="max-w-lg mx-auto py-8 space-y-5 animate-slide-up">
+                <div className="flex justify-end">
+                    <LanguageSwitcher />
+                </div>
                 {/* Success Header */}
                 <div className="text-center">
                     <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 mb-4 shadow-md">
                         <CheckCircle2 className="h-8 w-8 text-emerald-600" />
                     </div>
-                    <h1 className="text-2xl font-bold text-brand-blue">Payment Successful!</h1>
+                    <h1 className="text-2xl font-bold text-brand-blue">{tTracker('paymentSuccessful')}</h1>
                     <p className="text-gray-500 mt-1">
-                        Thank you for your payment
+                        {tTracker('thanksPayment')}
                     </p>
                 </div>
 
@@ -158,13 +180,13 @@ export default function PaymentSuccessPage() {
                     <CardContent className="py-4">
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-xs text-gray-500 uppercase tracking-wide">Order Number</p>
+                                <p className="text-xs text-gray-500 uppercase tracking-wide">{t('orderNumber')}</p>
                                 <p className="text-lg font-bold text-brand-blue mt-0.5">
                                     #{orderId.slice(0, 8).toUpperCase()}
                                 </p>
                             </div>
                             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200">
-                                PAID
+                                {tPayment('PAID')}
                             </Badge>
                         </div>
                     </CardContent>
@@ -188,31 +210,31 @@ export default function PaymentSuccessPage() {
                 {/* Order Summary */}
                 <Card>
                     <CardContent className="py-4">
-                        <h3 className="font-semibold text-brand-blue mb-3">Order Summary</h3>
+                        <h3 className="font-semibold text-brand-blue mb-3">{t('billSummary')}</h3>
                         <div className="space-y-2">
-                            {order.order_items.map((item) => (
+                            {paidOrders.flatMap((paidOrder) => paidOrder.order_items).map((item) => (
                                 <div key={item.id} className="flex justify-between text-sm">
                                     <span className="text-gray-700">
-                                        {item.quantity}× {item.menu_item.name}
+                                        {format.number(item.quantity)}× {localizedText(item.menu_item, format.locale).name}
                                     </span>
                                     <span className="font-medium">
-                                        ${(item.unit_price * item.quantity).toFixed(2)}
+                                        {format.money((item.unit_price * item.quantity))}
                                     </span>
                                 </div>
                             ))}
                         </div>
                         <div className="border-t border-gray-100 mt-3 pt-3 space-y-2">
                             <div className="flex justify-between text-sm">
-                                <span className="text-gray-600">Subtotal</span>
-                                <span>${subtotal.toFixed(2)}</span>
+                                <span className="text-gray-600">{t('subtotal')}</span>
+                                <span>{format.money(subtotal)}</span>
                             </div>
                             <div className="flex justify-between text-sm">
-                                <span className="text-gray-600">Tax ({(order.restaurant.tax_rate * 100).toFixed(1)}%)</span>
-                                <span>${taxAmount.toFixed(2)}</span>
+                                <span className="text-gray-600">{t('tax', { rate: format.number(order.restaurant.tax_rate * 100, 1) })}</span>
+                                <span>{format.money(taxAmount)}</span>
                             </div>
                             <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
-                                <span>Total Paid</span>
-                                <span>${total.toFixed(2)}</span>
+                                <span>{t('totalPaid')}</span>
+                                <span>{format.money(total)}</span>
                             </div>
                         </div>
                     </CardContent>
@@ -224,7 +246,7 @@ export default function PaymentSuccessPage() {
                         <CardContent className="py-4">
                             <div className="flex items-center gap-2 mb-4">
                                 <ThumbsUp className="h-5 w-5 text-brand-orange" />
-                                <h3 className="font-semibold text-brand-blue">Rate Your Experience</h3>
+                                <h3 className="font-semibold text-brand-blue">{tRating('title')}</h3>
                             </div>
 
                             <div className="space-y-4">
@@ -232,7 +254,7 @@ export default function PaymentSuccessPage() {
                                 <div>
                                     <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5 mb-2">
                                         <Star className="h-4 w-4 text-brand-orange" />
-                                        Overall Experience *
+                                        {tRating('overall')}
                                     </label>
                                     <div className="flex gap-1">
                                         {[1, 2, 3, 4, 5].map((star) => (
@@ -257,7 +279,7 @@ export default function PaymentSuccessPage() {
                                 {/* Food Quality */}
                                 <div>
                                     <label className="text-sm font-medium text-gray-700 mb-2 block">
-                                        Food Quality
+                                        {tRating('food')}
                                     </label>
                                     <div className="flex gap-1">
                                         {[1, 2, 3, 4, 5].map((star) => (
@@ -282,7 +304,7 @@ export default function PaymentSuccessPage() {
                                 {/* Service Rating */}
                                 <div>
                                     <label className="text-sm font-medium text-gray-700 mb-2 block">
-                                        Service
+                                        {tRating('service')}
                                     </label>
                                     <div className="flex gap-1">
                                         {[1, 2, 3, 4, 5].map((star) => (
@@ -308,18 +330,18 @@ export default function PaymentSuccessPage() {
                                 <div>
                                     <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5 mb-1.5">
                                         <MessageSquare className="h-4 w-4" />
-                                        Additional Feedback
+                                        {tRating('feedback')}
                                     </label>
                                     <textarea
                                         value={feedback}
                                         onChange={(e) => setFeedback(e.target.value)}
-                                        placeholder="Tell us more about your experience..."
+                                        placeholder={tRating('feedbackPlaceholder')}
                                         rows={3}
                                         maxLength={500}
                                         className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-orange/50 focus:border-brand-orange resize-none"
                                     />
                                     <p className="text-xs text-gray-400 mt-1 text-right">
-                                        {feedback.length}/500
+                                        {format.number(feedback.length)}/{format.number(500)}
                                     </p>
                                 </div>
 
@@ -336,7 +358,7 @@ export default function PaymentSuccessPage() {
                                     onClick={() => setRated(true)}
                                     className="flex-1"
                                 >
-                                    Skip
+                                    {tRating('skip')}
                                 </Button>
                                 <Button
                                     onClick={handleRateSubmit}
@@ -346,7 +368,7 @@ export default function PaymentSuccessPage() {
                                     {submitting ? (
                                         <Loader2 className="h-4 w-4 animate-spin mr-2" />
                                     ) : null}
-                                    Submit Rating
+                                    {tRating('submit')}
                                 </Button>
                             </div>
                         </CardContent>
@@ -357,9 +379,9 @@ export default function PaymentSuccessPage() {
                             <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-emerald-100 mb-3">
                                 <ThumbsUp className="h-6 w-6 text-emerald-600" />
                             </div>
-                            <h3 className="font-semibold text-emerald-800">Thank you for your feedback!</h3>
+                            <h3 className="font-semibold text-emerald-800">{tRating('thanks')}</h3>
                             <p className="text-sm text-emerald-600 mt-1">
-                                Your feedback helps us improve our service.
+                                {tRating('thanksBody')}
                             </p>
                         </CardContent>
                     </Card>
@@ -371,7 +393,7 @@ export default function PaymentSuccessPage() {
                         className="w-full bg-brand-blue hover:bg-brand-blue/90"
                         size="lg"
                     >
-                        Back to Menu
+                        {tTracker('backToMenu')}
                     </Button>
                 </Link>
             </div>

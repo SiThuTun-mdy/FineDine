@@ -102,6 +102,13 @@ PENDING → ACCEPTED → PREPARING → READY → COMPLETED
 
 ---
 
+### 3b. Take-away Orders
+
+- After scanning, the guest chooses dine in or take away.
+- A take-away order has no table or bill and gets a pick-up number (per restaurant, per day).
+- It is paid at the counter before the kitchen can see or advance it (enforced in the database).
+- Order type: `DINE_IN` | `TAKEAWAY`. Numbers come from `takeaway_counters` (functions only).
+
 ### 4. Kitchen Management
 
 **Priority:** Core
@@ -300,7 +307,7 @@ Super Admin
 | `manager`          | Own restaurant               | Manage orders, staff scheduling, daily operations. Cannot delete restaurant or manage owner-level settings. |
 | `kitchen_staff`    | Own restaurant (kitchen)     | View incoming orders, update order status (ACCEPTED → PREPARING → READY). Cannot access payments or staff management. |
 | `waiter`           | Own restaurant (floor)       | View table status, assist customers, update table status. Cannot process payments or modify menu. |
-| `cashier`          | Own restaurant (payments)    | Process payments, view bills, issue refunds. Cannot modify menu or update order status. |
+| `cashier`          | Own restaurant (payments)    | Process payments, view bills, issue refunds. Cannot modify menu. The only order changes: hand over a paid take-away order, cancel an unpaid one. |
 | `customer`         | Public (menu + ordering)     | Browse menu, place orders, view own order status, request bill. No access to staff dashboards. |
 
 #### Permission Matrix

@@ -29,7 +29,9 @@
         "tableNotFound": "Table not found. Please scan the QR code again.",
         "orderFailed": "Could not place your order. Please try again.",
         "placing": "Placing Order...",
-        "placeOrder": "Place Order"
+        "placeOrder": "Place Order",
+        "takeaway": "Take away",
+        "namePlaceholder": "Your name (optional)"
     },
     "tracker": {
         "paymentSuccessful": "Payment Successful!",
@@ -144,14 +146,12 @@
         "cash": "Cash",
         "card": "Card",
         "wallet": "Digital Wallet",
-        "refundTable": "Refund Table {number} — {amount}",
         "reasonLabel": "Reason",
         "reasonExample": "e.g. wrong order delivered",
         "processing": "Processing...",
         "confirmRefund": "Confirm Refund",
         "recentPayments": "Recent Payments",
         "noRecentPayments": "No recent payments",
-        "tablePayment": "Table {number} — {amount}",
         "refunded": "Refunded",
         "reasonIs": "Reason: {reason}",
         "refund": "Refund",
@@ -396,7 +396,8 @@
         "requestNewLink": "Request a new link",
         "checkingLink": "Checking your link…",
         "uploadRestaurantFile": "Upload from Excel",
-        "waitingForOwner": "Awaiting owner"
+        "waitingForOwner": "Awaiting owner",
+        "takeawayNumber": "Take away #{number}"
     },
     "role": {
         "super_admin": "Super Admin",
@@ -588,6 +589,37 @@
             "no_waiter": "There is no waiter",
             "no_kitchen": "There is no kitchen staff member",
             "name_in_use": "Another restaurant already has this name"
+        }
+    },
+    "takeaway": {
+        "how": "How would you like to eat?",
+        "dineIn": "Dine in",
+        "takeAway": "Take away",
+        "yourNumber": "Your pick-up number",
+        "tax": "Tax",
+        "total": "Total",
+        "loading": "Loading your order…",
+        "notFound": "This take-away order was not found.",
+        "orderAgain": "Order something else",
+        "toPay": "To pay",
+        "readyForPickup": "Ready for pick-up",
+        "handedOver": "Handed over",
+        "refundDue": "Cancelled but paid: refund due",
+        "refundReason": "Reason for the refund",
+        "refund": "Refund",
+        "cancelOrder": "Cancel order",
+        "cash": "Cash",
+        "card": "Card",
+        "wallet": "Mobile wallet",
+        "failed": "That did not work. Please try again.",
+        "states": {
+            "payAtCounter": "Please pay at the counter. We start cooking after payment.",
+            "waitingKitchen": "Paid. Waiting for the kitchen.",
+            "preparing": "Your food is being prepared.",
+            "ready": "Ready! Please collect it at the counter.",
+            "collected": "Collected. Enjoy your meal!",
+            "cancelled": "This order was cancelled.",
+            "refundDue": "This order was cancelled. Ask at the counter for your refund."
         }
     }
 }

@@ -39,7 +39,7 @@ export async function middleware(request: NextRequest) {
   );
 
   // Customer menu route (public)
-  const isCustomerMenu = /^\/[a-f0-9-]+\/\d+$/.test(request.nextUrl.pathname);
+  const isCustomerMenu = /^\/[a-f0-9-]+\/(\d+|takeaway)$/.test(request.nextUrl.pathname);
   const menuRestaurantId = isCustomerMenu ? request.nextUrl.pathname.split('/')[1] : null;
   let staffRestaurantId: string | null = null;
 

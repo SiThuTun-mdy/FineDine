@@ -16,7 +16,8 @@ export interface OrderDetail {
     payment_status: string;
     created_at: string;
     special_instructions: string | null;
-    table: { table_number: number; name: string | null };
+    pickup_number?: number | null;
+    table: { table_number: number; name: string | null } | null;
     order_items: OrderDetailItem[];
 }
 
@@ -43,6 +44,7 @@ export async function getOrderDetail(
             payment_status,
             created_at,
             special_instructions,
+            pickup_number,
             table:tables(table_number, name),
             order_items(
                 id,

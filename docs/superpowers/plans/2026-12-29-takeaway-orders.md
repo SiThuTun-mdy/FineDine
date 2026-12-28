@@ -1,6 +1,6 @@
 # Take-away orders
 
-Status: plan, under review. Branch `feature/takeaway`, based on `main` at `2cdb70e`.
+Status: reviewed with Opus; its findings are folded in below. Branch `feature/takeaway`, based on `main` at `2cdb70e`.
 
 ## Request
 
@@ -48,22 +48,31 @@ show up in table management, QR codes and exports.
   database; assigns the pick-up number.
 - `pay_takeaway_order(order, amount, tax, discount, method, ...)`: same roles and amount checks as
   `process_payment`; only an unpaid, `PENDING` take-away order. Marks it `PAID`, keeps it `PENDING`.
-- A trigger on `orders` enforces, for every path including direct table updates, that a take-away
-  order cannot leave `PENDING` except to `CANCELLED` unless it is `PAID`.
-- Refunding a take-away order that is not yet collected cancels it, so it leaves the kitchen.
-- `update_order_status`: a cashier may also complete (hand over) a `READY` take-away order, and
-  cancel an unpaid one.
+- A table constraint, holding on every path: a take-away order can be other than `PENDING` or
+  `CANCELLED` only if it is `PAID` (or `COMPLETED` and later refunded). A second one fixes the shape:
+  take-away has no table, session or bill and has a pick-up number.
+- **Direct writes are removed**: signed-in accounts lose `INSERT`/`UPDATE` on `orders`,
+  `order_items` and `payments`, and the matching policies are dropped. Without this any account could
+  mark an order `PAID`. The app only writes through database functions.
+- Refunding a take-away order that is not yet collected cancels it in the same `UPDATE`.
+- `update_order_status`: a cashier may only hand over a paid `READY` take-away order, or cancel an
+  unpaid `PENDING` one.
+- Kitchen staff cannot read unpaid take-away orders (row policy, not only the screen's filter).
+- New and replaced functions set `search_path = ''`; execute rights are granted explicitly; the
+  counter table has row security and no client access.
+- Limits on guest orders: 50 lines, name 60 and note 200 characters, and 30 unpaid take-away orders
+  per restaurant per hour.
 
 `create_order_with_session` and `process_payment` are unchanged.
 
 ### Guest screens
 
 - `/{restaurantId}/{tableNumber}` asks "Dine in or Take away" first. It does not ask when the table
-  already has an open bill, or again in the same browser tab after "Dine in".
+  already has an open bill.
+- The guest menu middleware also treats `/takeaway` as public.
 - `/{restaurantId}/takeaway`: the same menu, no table, optional name. Also usable as a counter QR.
 - `/order/takeaway/{orderId}`: pick-up number, total, and status (pay at the counter, waiting,
   preparing, ready, collected, cancelled). It refreshes every few seconds.
-- The menu page links back to an unfinished take-away order remembered in the browser.
 
 Guests read a take-away order only through `GET /api/public/takeaway/{orderId}` (server key, one order
 by its random id, no other guest's data). No new anonymous database policy, so take-away orders cannot
@@ -74,14 +83,16 @@ be listed.
 - Cashier: "Take away to pay" (with pick-up number; pay or cancel), "Ready for pick-up" (hand over),
   and "Cancelled but paid" (refund due). Recent payments show "Take away" instead of a table.
 - Kitchen: paid take-away orders only, labelled "Take away #N".
-- Manager, staff, order detail: label "Take away #N" where a table number was shown.
+- Manager, staff, order detail: label "Take away #N" where a table number was shown. Unpaid
+  take-away is left out of active and waiter lists; paid take-away counts as revenue.
 - Top dishes ignores unpaid take-away orders.
 - All new text in English and Burmese.
 
 ## Not included
 
 Online payment; rating a take-away order; pick-up times; a setting to turn take-away off per
-restaurant; printed slips; expiring unpaid orders (the cashier list shows the last 24 hours).
+restaurant; printed slips; expiring unpaid orders (the cashier list shows the last 24 hours, with the date;
+"cancelled but paid" has no time limit).
 
 ## Open questions
 

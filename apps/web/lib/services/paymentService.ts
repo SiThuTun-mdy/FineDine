@@ -6,9 +6,11 @@ export type RefundPaymentResult = { success: true } | { error: string };
 
 export async function processPayment(
   client: SupabaseClient,
-  data: ProcessPaymentInput
+  data: ProcessPaymentInput,
+  takeaway = false
 ): Promise<ProcessPaymentResult> {
-  const { data: paymentId, error } = await client.rpc('process_payment', {
+  // A take-away order is paid before it is cooked, so it has its own rules
+  const { data: paymentId, error } = await client.rpc(takeaway ? 'pay_takeaway_order' : 'process_payment', {
     p_order_id: data.order_id,
     p_amount: data.amount,
     p_tax_amount: data.tax_amount ?? 0,

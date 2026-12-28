@@ -1,6 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createStaffProfile, findUserIdByEmail } from '@/lib/services/staffAccountService'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 
 /**
@@ -62,30 +63,18 @@ export async function POST(
     const adminClient = createAdminClient()
 
     // 7. Find the auth user by email to get their ID
-    const { data: { users } } = await adminClient.auth.admin.listUsers()
-    const invitedUser = users?.find(u => u.email === invite.email)
+    const invitedUserId = await findUserIdByEmail(adminClient, invite.email)
 
-    if (!invitedUser) {
+    if (!invitedUserId) {
         return err('NOT_FOUND', 'The invited user account no longer exists', 404)
     }
 
-    // 8. Create or update profile via admin client (bypasses RLS)
-    //    Use upsert to handle cases where orphan profile exists from old trigger
-    const { error: insertError } = await adminClient
-        .from('profiles')
-        .upsert({
-            id: invitedUser.id,
-            email: invite.email,
-            full_name: invite.full_name || '',
-            phone: invite.phone || '',
-            role: invite.role,
-            restaurant_id: invite.restaurant_id,
-            is_active: true,
-        }, { onConflict: 'id' })
+    // 8. Create the profile from the invite record (refused for another restaurant's account)
+    const created = await createStaffProfile(adminClient, invitedUserId, invite)
 
-    if (insertError) {
-        console.error('Failed to create profile:', insertError)
-        return err('INTERNAL_ERROR', 'Failed to create staff profile', 500)
+    if ('error' in created) {
+        console.error('Failed to create profile:', created.error)
+        return err('VALIDATION_ERROR', created.error, 400)
     }
 
     // 9. Update invite status to accepted

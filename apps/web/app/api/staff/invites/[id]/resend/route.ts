@@ -1,6 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canManageAccount, findUserIdByEmail, getAccountProfile } from '@/lib/services/staffAccountService'
 
 export async function POST(
     _request: Request,
@@ -52,12 +53,16 @@ export async function POST(
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
 
     // Check if user already exists in auth (from previous invite)
-    const { data: existingUsers } = await adminClient.auth.admin.listUsers()
-    const existingUser = existingUsers?.users?.find(u => u.email === invite.email)
+    const existingUserId = await findUserIdByEmail(adminClient, invite.email)
 
-    if (existingUser) {
+    if (existingUserId) {
+        const account = await getAccountProfile(adminClient, existingUserId)
+        if (!canManageAccount(account, invite.restaurant_id)) {
+            return err('VALIDATION_ERROR', 'This email is already registered', 400)
+        }
+
         // Delete existing auth user to avoid duplicates
-        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUser.id)
+        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUserId)
         if (deleteError) {
             console.error('Failed to delete existing user:', deleteError)
             return err('INTERNAL_ERROR', 'Failed to reset invite: ' + deleteError.message, 500)

@@ -1,6 +1,5 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function GET(request: Request) {
     const supabase = createClient()
@@ -29,15 +28,9 @@ export async function GET(request: Request) {
         return err('INTERNAL_ERROR', error.message, 500)
     }
 
-    // Filter out orphan profiles: no auth user OR empty full_name (from old trigger)
-    const adminClient = createAdminClient()
-    const { data: authUsers } = await adminClient.auth.admin.listUsers()
-
-    const validProfiles = (data ?? []).filter(profile =>
-        profile.full_name
-        && profile.full_name.trim()
-        && authUsers?.users?.some(authUser => authUser.email === profile.email)
-    )
+    // Leave out profiles from the old sign-up trigger, which have no name. Every profile
+    // belongs to an account, so there is no need to list the auth users.
+    const validProfiles = (data ?? []).filter(profile => profile.full_name?.trim())
 
     return ok(validProfiles)
 }

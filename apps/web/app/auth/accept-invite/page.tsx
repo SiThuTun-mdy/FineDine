@@ -281,6 +281,24 @@ export default function AcceptInvitePage() {
                 throw new Error(body?.error?.message || body?.message || tr('acceptFailed'))
             }
 
+            const result = await response.json()
+
+            // Setting the password ended the invite-link session, so sign in with the new one
+            const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+
+            if (result.data?.approved) {
+                // Nothing left to wait for: go to the dashboard
+                if (!signInError) {
+                    window.location.assign('/')
+                    return
+                }
+                setInviteStatus('accepted')
+                setPageState('approved')
+                return
+            }
+
+            // The account has no role until it is approved; signed in, this page reads its invite
+
             // Show pending approval screen and start polling
             setPageState('pending_approval')
             startPolling()

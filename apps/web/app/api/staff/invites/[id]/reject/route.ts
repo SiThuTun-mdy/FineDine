@@ -1,6 +1,7 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { canManageAccount, findUserIdByEmail, getAccountProfile } from '@/lib/services/staffAccountService'
 
 export async function POST(
     _request: Request,
@@ -47,11 +48,10 @@ export async function POST(
 
     // Find and delete the auth user that was created when invite was sent
     const adminClient = createAdminClient()
-    const { data: existingUsers } = await adminClient.auth.admin.listUsers()
-    const existingUser = existingUsers?.users?.find(u => u.email === invite.email)
+    const existingUserId = await findUserIdByEmail(adminClient, invite.email)
 
-    if (existingUser) {
-        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUser.id)
+    if (existingUserId && canManageAccount(await getAccountProfile(adminClient, existingUserId), invite.restaurant_id)) {
+        const { error: deleteError } = await adminClient.auth.admin.deleteUser(existingUserId)
         if (deleteError) {
             console.error('Failed to delete auth user:', deleteError)
             // Continue even if delete fails - update invite status
@@ -59,7 +59,8 @@ export async function POST(
     }
 
     // Update invite status to rejected
-    const { error: updateError } = await supabase
+    // The invitee has no write access to invites; access was checked above
+    const { error: updateError } = await adminClient
         .from('invites')
         .update({ status: 'rejected' })
         .eq('id', id)

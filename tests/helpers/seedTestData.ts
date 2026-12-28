@@ -119,10 +119,14 @@ export async function seedTestData(
         const email = `${role}${callId}@test.local`
         const password = 'Test-password-123'
 
-        const userId = await ensureUser(serviceClient, email, password, {
-            role,
-            restaurant_id: role === 'super_admin' ? null : restaurant.id,
-        })
+        const userId = await ensureUser(serviceClient, email, password, {})
+
+        // Sign-up metadata grants nothing, so set the role the way trusted server code does
+        const { error: roleError } = await serviceClient
+            .from('profiles')
+            .update({ role, restaurant_id: role === 'super_admin' ? null : restaurant.id })
+            .eq('id', userId)
+        if (roleError) throw new Error(roleError.message)
 
         profiles[role] = { userId, email, password }
     }

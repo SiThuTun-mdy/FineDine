@@ -52,13 +52,24 @@ export async function middleware(request: NextRequest) {
 
   if (user) {
     // Get user profile to determine role
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role, restaurant_id')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (profile) {
+    // Signed in but not (yet) staff, e.g. an invite waiting for approval: public pages only.
+    // API routes check the role themselves.
+    const hasNoRole = !profileError && (!profile || profile.role === 'customer');
+    const { pathname: requested } = request.nextUrl;
+
+    if (hasNoRole && !isPublicRoute && !isCustomerMenu && requested !== '/' && !requested.startsWith('/api/')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/login';
+      return NextResponse.redirect(url);
+    }
+
+    if (profile && !hasNoRole) {
       staffRestaurantId = profile.restaurant_id;
       const pathname = request.nextUrl.pathname;
 
@@ -70,7 +81,6 @@ export async function middleware(request: NextRequest) {
         kitchen_staff: '/kitchen',
         waiter: '/staff',
         cashier: '/cashier',
-        customer: '/',
       };
 
       // Redirect to appropriate dashboard if on root or login
@@ -84,13 +94,12 @@ export async function middleware(request: NextRequest) {
       // Check role-based access
       // /auth is included for all roles so staff can reach /auth/accept-invite
       const allowedRoutes: Record<string, string[]> = {
-        super_admin: ['/super-admin', '/api/admin', '/auth'],
+        super_admin: ['/super-admin', '/api/admin', '/auth', '/templates'],
         restaurant_owner: ['/owner', '/api/restaurants', '/auth'],
         manager: ['/manager', '/api/restaurants', '/auth'],
         kitchen_staff: ['/kitchen', '/api/orders', '/auth'],
         waiter: ['/staff', '/api/tables', '/auth'],
         cashier: ['/cashier', '/api/payments', '/auth'],
-        customer: ['/', '/auth', '/order', '/api/orders'],
       };
 
       const allowed = allowedRoutes[profile.role] || [];

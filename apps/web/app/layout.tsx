@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import './globals.css';
 import PwaSetup from '@/components/pwa/PwaSetup';
+import InviteLinkForwarder from '@/components/auth/InviteLinkForwarder';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 // Ships the Burmese font with the app instead of relying on the phone's own
@@ -34,6 +35,7 @@ export default async function RootLayout({
     <html lang={locale}>
       <body className={`${inter.variable} ${myanmar.variable} font-app`}>
         <NextIntlClientProvider>
+          <InviteLinkForwarder />
           {children}
           <PwaSetup />
         </NextIntlClientProvider>

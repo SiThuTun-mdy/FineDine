@@ -15,6 +15,8 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 ### Fixed
 
 - Staff management now finds people beyond the first 50 accounts.
+- An invite link that opened the login page now goes to the set-password page. An invitation that
+  needs no approval then opens the dashboard.
 
 ### Security
 

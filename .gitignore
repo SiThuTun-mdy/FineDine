@@ -87,3 +87,6 @@ Credential.txt
 
 # Vercel local link
 .vercel
+
+# Local-only dev migration: creates a super_admin login (never commit or push)
+supabase/migrations/20261228000000_local_super_admin.sql

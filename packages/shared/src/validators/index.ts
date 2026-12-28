@@ -16,6 +16,37 @@ export const signupSchema = z.object({
   phone: z.string().optional(),
 });
 
+// Rules for a password a person chooses: accepting an invite or resetting it
+export const newPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be 128 characters or less')
+  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+  .regex(/[0-9]/, 'Password must contain at least one number');
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().min(1, 'Email is required').email('Please enter a valid email address'),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    password: newPasswordSchema,
+    confirm_password: z.string(),
+  })
+  .refine((data) => data.password === data.confirm_password, {
+    message: 'Passwords do not match',
+    path: ['confirm_password'],
+  });
+
+// Query of a password reset link: a token hash (custom email template) or a code (default template)
+export const authConfirmQuerySchema = z.object({
+  token_hash: z.string().min(1).optional(),
+  type: z.enum(['recovery']).optional(),
+  code: z.string().min(1).optional(),
+  next: z.string().optional(),
+});
+
 // ============================================================================
 // MENU VALIDATORS
 // ============================================================================
@@ -176,13 +207,7 @@ export const inviteStaffSchema = z.object({
 export const acceptInviteSchema = z.object({
   full_name: z.string().min(1, 'Full name is required').max(100).transform(s => s.trim()),
   phone: z.string().max(20).optional().default(''),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .max(128, 'Password must be 128 characters or less')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/[0-9]/, 'Password must contain at least one number'),
+  password: newPasswordSchema,
 });
 
 // ============================================================================
@@ -213,6 +238,8 @@ export type RestaurantInput = z.infer<typeof restaurantSchema>;
 export type UserInput = z.infer<typeof userSchema>;
 export type InviteStaffInput = z.infer<typeof inviteStaffSchema>;
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type RateOrderInput = z.infer<typeof rateOrderSchema>;
 
 // ============================================================================

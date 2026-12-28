@@ -72,6 +72,18 @@ Fine Dine can be used in **English** or **Burmese (မြန်မာ)**.
 - **Menu text:** owners and managers can give each category and dish a Burmese name, and each dish a Burmese description. Anything left empty shows in English. Items without a Burmese name are marked **No Burmese name** in the owner's menu list.
 - **Prices** are in kyat, and numbers can be typed with Myanmar or Western digits. The highest price for a dish is 100,000 Ks.
 
+### 1.4 Forgot Your Password
+
+Any staff member or admin can choose a new password without asking anyone.
+
+1. On the sign-in page, tap **Forgot password?** next to the password box.
+2. Enter the email you sign in with and tap **Send reset link**. The page says the same thing whether or not the email has an account, so it cannot be used to find out who works where.
+3. Open the email **Reset your Fine Dine password** and tap **Choose a new password**. The link works **once** and **expires after an hour**.
+4. Enter the new password twice. It needs at least 8 characters, with an uppercase letter, a lowercase letter and a number.
+5. Tap **Save password**. You are signed out on every device, so sign in again with the new password.
+
+If the page says **This reset link is invalid or has expired**, tap **Request a new link** and start again.
+
 ---
 
 ## 2. Customer Guide
@@ -425,7 +437,8 @@ The manager can view:
 
 | Problem | Solution |
 |---------|----------|
-| **Can't log in** | Verify your credentials. Contact your manager or owner to reset your password. Ensure your account is active. |
+| **Can't log in** | Verify your credentials. If you forgot your password, tap **Forgot password?** on the sign-in page (see [1.4](#14-forgot-your-password)). Ensure your account is active. |
+| **Reset link says invalid or expired** | Each link works once, for an hour. Request a new one from **Forgot password?**. |
 | **Dashboard not updating** | Check your internet connection. Try refreshing the page. The dashboard uses WebSocket connections — a refresh re-establishes the connection. |
 | **Can't update order status** | Ensure you are following the correct status sequence. You cannot skip states (e.g., PENDING → PREPARING without ACCEPTED first). |
 | **Can't see certain features** | Your role determines what you can access. If you need additional permissions, contact your restaurant owner or manager. |

@@ -1,0 +1,13 @@
+<!-- Both languages: the person may not be signed in to choose one -->
+<!-- The link carries a token hash, so it works in any browser, not only the one that asked -->
+<h2>Reset your password</h2>
+<p>Someone asked to reset the password for your Fine Dine account. If it was you, choose a new password:</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reset-password">Choose a new password</a></p>
+<p>The link works once and expires after an hour. If you did not ask for this, you can ignore this email.</p>
+
+<div lang="my" style="line-height: 1.8">
+    <h2>စကားဝှက် ပြန်သတ်မှတ်ရန်</h2>
+    <p>သင့် Fine Dine အကောင့်၏ စကားဝှက်ကို ပြန်သတ်မှတ်ရန် တောင်းဆိုထားပါသည်။ သင်ကိုယ်တိုင် တောင်းဆိုခဲ့ပါက စကားဝှက်အသစ် ရွေးပါ။</p>
+    <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reset-password">စကားဝှက်အသစ် ရွေးမည်</a></p>
+    <p>လင့်ခ်ကို တစ်ကြိမ်သာ သုံးနိုင်ပြီး တစ်နာရီအတွင်း သက်တမ်းကုန်ပါမည်။ သင် မတောင်းဆိုခဲ့ပါက ဤအီးမေးလ်ကို လျစ်လျူရှုနိုင်ပါသည်။</p>
+</div>

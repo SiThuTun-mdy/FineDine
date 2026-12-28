@@ -375,7 +375,26 @@
         "address": "လိပ်စာ",
         "taxRateRange": "အခွန်နှုန်း (0-1)",
         "logo": "လိုဂို",
-        "logoCurrent": "လက်ရှိလိုဂို တင်ထားပြီး"
+        "logoCurrent": "လက်ရှိလိုဂို တင်ထားပြီး",
+        "forgotPassword": "စကားဝှက် မေ့နေပါသလား။",
+        "forgotTitle": "စကားဝှက် ပြန်သတ်မှတ်ရန်",
+        "forgotPrompt": "သင့်အီးမေးလ် ထည့်ပါ။ စကားဝှက်အသစ် ရွေးရန် လင့်ခ်တစ်ခု ပို့ပေးပါမည်။",
+        "sendResetLink": "လင့်ခ် ပို့မည်",
+        "sendingResetLink": "ပို့နေသည်…",
+        "resetLinkSent": "သင့်အီးမေးလ်ကို စစ်ဆေးပါ",
+        "resetLinkSentBody": "{email} အတွက် အကောင့်ရှိပါက စကားဝှက် ပြန်သတ်မှတ်ရန် လင့်ခ်ကို ပို့ထားပါသည်။ လင့်ခ်ကို တစ်ကြိမ်သာ သုံးနိုင်ပြီး တစ်နာရီအတွင်း သက်တမ်းကုန်ပါမည်။",
+        "backToLogin": "ဝင်ရန် စာမျက်နှာသို့ ပြန်သွားမည်",
+        "resetTitle": "စကားဝှက်အသစ် ရွေးပါ",
+        "resetPrompt": "သင့်အကောင့်အတွက် စကားဝှက်အသစ် ထည့်ပါ။",
+        "newPassword": "စကားဝှက်အသစ်",
+        "passwordRules": "အနည်းဆုံး ၈ လုံး၊ အင်္ဂလိပ်စာလုံးကြီး၊ စာလုံးသေးနှင့် ဂဏန်း တစ်လုံးစီ ပါရမည်။",
+        "savePassword": "စကားဝှက် သိမ်းမည်",
+        "savingPassword": "သိမ်းနေသည်…",
+        "passwordUpdated": "စကားဝှက် ပြောင်းပြီးပါပြီ",
+        "passwordUpdatedBody": "သင့်စကားဝှက်ကို ပြောင်းလဲပြီးပါပြီ။ စကားဝှက်အသစ်ဖြင့် ဝင်ပါ။",
+        "resetLinkInvalid": "ဤလင့်ခ်သည် မမှန်ကန်ပါ သို့မဟုတ် သက်တမ်းကုန်သွားပါပြီ။",
+        "requestNewLink": "လင့်ခ်အသစ် တောင်းမည်",
+        "checkingLink": "လင့်ခ်ကို စစ်ဆေးနေသည်…"
     },
     "role": {
         "super_admin": "စနစ်စီမံသူ",
@@ -485,6 +504,16 @@
         "Description_must_be_500_characters_or_less": "ဖော်ပြချက် စာလုံး ၅၀၀ ထက်မပိုရ",
         "Price_must_be_positive": "ဈေးနှုန်းသည် သုညထက် ကြီးရမည်",
         "Price_must_be_100_000_Ks_or_less": "ဈေးနှုန်း ၁၀၀,၀၀၀ ကျပ် ထက်မပိုရ",
-        "Invalid_category_ID": "အမျိုးအစား မမှန်ပါ"
+        "Invalid_category_ID": "အမျိုးအစား မမှန်ပါ",
+        "Email_is_required": "အီးမေးလ် လိုအပ်ပါသည်",
+        "Please_enter_a_valid_email_address": "မှန်ကန်သော အီးမေးလ် ထည့်ပါ",
+        "Password_must_be_at_least_8_characters": "စကားဝှက် အနည်းဆုံး ၈ လုံး ရှိရမည်",
+        "Password_must_be_128_characters_or_less": "စကားဝှက် ၁၂၈ လုံးထက် မပိုရ",
+        "Password_must_contain_at_least_one_uppercase_letter": "စကားဝှက်တွင် အင်္ဂလိပ်စာလုံးကြီး တစ်လုံး ပါရမည်",
+        "Password_must_contain_at_least_one_lowercase_letter": "စကားဝှက်တွင် အင်္ဂလိပ်စာလုံးသေး တစ်လုံး ပါရမည်",
+        "Password_must_contain_at_least_one_number": "စကားဝှက်တွင် ဂဏန်း တစ်လုံး ပါရမည်",
+        "Passwords_do_not_match": "စကားဝှက် မတူညီပါ",
+        "New_password_should_be_different_from_the_old_password": "စကားဝှက်အသစ်သည် ယခင်စကားဝှက်နှင့် မတူရပါ။",
+        "Email_rate_limit_exceeded": "အီးမေးလ် ပို့မှု အကြိမ်ရေ ပြည့်သွားပါပြီ။ ခဏနေမှ ထပ်ကြိုးစားပါ"
     }
 }

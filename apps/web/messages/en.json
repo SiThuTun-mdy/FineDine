@@ -375,7 +375,26 @@
         "address": "Address",
         "taxRateRange": "Tax Rate (0-1)",
         "logo": "Logo",
-        "logoCurrent": "Current logo uploaded"
+        "logoCurrent": "Current logo uploaded",
+        "forgotPassword": "Forgot password?",
+        "forgotTitle": "Reset your password",
+        "forgotPrompt": "Enter your email and we'll send you a link to choose a new password.",
+        "sendResetLink": "Send reset link",
+        "sendingResetLink": "Sending…",
+        "resetLinkSent": "Check your email",
+        "resetLinkSentBody": "If an account exists for {email}, a link to reset the password is on its way. The link works once and expires after an hour.",
+        "backToLogin": "Back to sign in",
+        "resetTitle": "Choose a new password",
+        "resetPrompt": "Enter a new password for your account.",
+        "newPassword": "New password",
+        "passwordRules": "At least 8 characters, with an uppercase letter, a lowercase letter and a number.",
+        "savePassword": "Save password",
+        "savingPassword": "Saving…",
+        "passwordUpdated": "Password updated",
+        "passwordUpdatedBody": "Your password has been changed. Sign in with your new password.",
+        "resetLinkInvalid": "This reset link is invalid or has expired.",
+        "requestNewLink": "Request a new link",
+        "checkingLink": "Checking your link…"
     },
     "role": {
         "super_admin": "Super Admin",
@@ -485,6 +504,16 @@
         "Description_must_be_500_characters_or_less": "Description must be 500 characters or less",
         "Price_must_be_positive": "Price must be positive",
         "Price_must_be_100_000_Ks_or_less": "Price must be 100,000 Ks or less",
-        "Invalid_category_ID": "Invalid category ID"
+        "Invalid_category_ID": "Invalid category ID",
+        "Email_is_required": "Email is required",
+        "Please_enter_a_valid_email_address": "Please enter a valid email address",
+        "Password_must_be_at_least_8_characters": "Password must be at least 8 characters",
+        "Password_must_be_128_characters_or_less": "Password must be 128 characters or less",
+        "Password_must_contain_at_least_one_uppercase_letter": "Password must contain at least one uppercase letter",
+        "Password_must_contain_at_least_one_lowercase_letter": "Password must contain at least one lowercase letter",
+        "Password_must_contain_at_least_one_number": "Password must contain at least one number",
+        "Passwords_do_not_match": "Passwords do not match",
+        "New_password_should_be_different_from_the_old_password": "New password should be different from the old password.",
+        "Email_rate_limit_exceeded": "Email rate limit exceeded"
     }
 }

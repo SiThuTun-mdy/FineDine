@@ -198,7 +198,7 @@
         "installApp": "Install app",
         "uploadFailed": "Upload failed ({status})",
         "imageTypes": "Please upload a PNG, JPG, or WebP image",
-        "fileTooLarge": "File size must be less than 5MB",
+        "fileTooLarge": "File size must be less than {size}MB",
         "logoUploaded": "Logo uploaded successfully",
         "logoAlt": "{name} logo",
         "myRestaurant": "My Restaurant",

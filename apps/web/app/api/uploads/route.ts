@@ -1,5 +1,6 @@
 import { ok, err } from '@restaurant-qr/shared/http/apiResponse'
 import { createClient } from '@/lib/supabase/server'
+import { storageFileName } from '@/lib/storageFileName'
 
 const ALLOWED_BUCKETS = ['restaurant-logos', 'menu-images'] as const
 const ALLOWED_ROLES = ['restaurant_owner', 'manager', 'super_admin']
@@ -37,8 +38,7 @@ export async function POST(request: Request) {
         return err('VALIDATION_ERROR', 'file, a valid bucket, and restaurantId are required', 400)
     }
 
-    const filename = file instanceof File ? file.name : 'upload'
-    const path = `${restaurantId}/${Date.now()}-${filename}`
+    const path = `${restaurantId}/${Date.now()}-${storageFileName(file instanceof File ? file.name : '')}`
 
     const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
         contentType: file.type || 'application/octet-stream',

@@ -198,7 +198,7 @@
         "installApp": "အက်ပ် ထည့်သွင်းမည်",
         "uploadFailed": "တင်၍မရပါ ({status})",
         "imageTypes": "PNG, JPG သို့မဟုတ် WebP ပုံကို တင်ပါ",
-        "fileTooLarge": "ဖိုင်အရွယ်အစား 5MB ထက်နည်းရမည်",
+        "fileTooLarge": "ဖိုင်အရွယ်အစား {size}MB ထက်နည်းရမည်",
         "logoUploaded": "လိုဂို တင်ပြီးပါပြီ",
         "logoAlt": "{name} လိုဂို",
         "myRestaurant": "ကျွန်ုပ်၏ဆိုင်",

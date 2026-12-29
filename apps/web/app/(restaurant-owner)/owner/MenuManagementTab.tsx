@@ -18,6 +18,7 @@ import { MAX_ITEM_PRICE, parseDecimalInput } from '@restaurant-qr/shared'
 import type { Translations } from '@restaurant-qr/shared'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
+import { IMAGE_ACCEPT, IMAGE_MAX_MB, checkImage, uploadImage } from '@/lib/uploadImage'
 
 interface Props {
     restaurantId: string
@@ -296,29 +297,23 @@ export default function MenuManagementTab({ restaurantId }: Props) {
     }
 
     const uploadItemImage = async (itemId: string, file: File) => {
+        const problem = checkImage('menu-images', file)
+        if (problem) {
+            showItemError(problem === 'type'
+                ? tr('imageTypes')
+                : tr('fileTooLarge', { size: IMAGE_MAX_MB['menu-images'] }))
+            return
+        }
+
         setUploadingItemId(itemId)
 
-        const formData = new FormData()
-        formData.append('file', file)
-        formData.append('bucket', 'menu-images')
-        formData.append('restaurantId', restaurantId)
-
-        const uploadResponse = await fetch('/api/uploads', { method: 'POST', body: formData })
-        if (!uploadResponse.ok) {
-            const errorMsg = await parseError(uploadResponse)
-            showItemError(errorMsg)
+        const upload = await uploadImage('menu-images', restaurantId, file)
+        if (!upload.ok) {
+            showItemError(upload.message ?? tr('uploadFailed', { status: upload.status }))
             setUploadingItemId(null)
             return
         }
-
-        const { data: uploadData } = await uploadResponse.json()
-        const publicUrl = uploadData?.publicUrl
-
-        if (!publicUrl) {
-            showItemError(tr('imageUrlFailed'))
-            setUploadingItemId(null)
-            return
-        }
+        const publicUrl = upload.url
 
         const updateResponse = await fetch(`/api/menu-items/${itemId}`, {
             method: 'PUT',
@@ -606,9 +601,14 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     <label className="inline-flex">
                                         <input
                                             type="file"
-                                            accept="image/png,image/jpeg,image/webp"
+                                            accept={IMAGE_ACCEPT}
                                             className="hidden"
-                                            onChange={(e) => e.target.files?.[0] && uploadItemImage(item.id, e.target.files[0])}
+                                            onChange={(e) => {
+                                                const file = e.target.files?.[0]
+                                                // Clear it so the same file can be picked again after an error
+                                                e.target.value = ''
+                                                if (file) uploadItemImage(item.id, file)
+                                            }}
                                             disabled={uploadingItemId === item.id}
                                         />
                                         <span className={`flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-brand-orange transition-colors rounded-lg hover:bg-brand-orange/5 cursor-pointer ${uploadingItemId === item.id ? 'opacity-50 cursor-not-allowed' : ''}`}>

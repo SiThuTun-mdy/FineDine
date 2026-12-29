@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Restaurant } from '@restaurant-qr/shared'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
+import { IMAGE_ACCEPT, IMAGE_MAX_MB, checkImage, uploadImage } from '@/lib/uploadImage'
 
 interface RestaurantFormDialogProps {
     mode: 'create' | 'edit'
@@ -33,17 +34,33 @@ export default function RestaurantFormDialog({
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [saving, setSaving] = useState(false)
 
-    const uploadLogo = async (file: File, restaurantId: string): Promise<string | null> => {
-        const formData = new FormData()
-        formData.append('file', file)
-        formData.append('bucket', 'restaurant-logos')
-        formData.append('restaurantId', restaurantId)
+    /** Uploads the chosen logo and saves it on the restaurant; returns the error, if any. */
+    const saveLogo = async (file: File, restaurantId: string): Promise<string | null> => {
+        const upload = await uploadImage('restaurant-logos', restaurantId, file)
+        if (!upload.ok) return upload.message ?? tr('uploadFailed', { status: upload.status })
 
-        const response = await fetch('/api/uploads', { method: 'POST', body: formData })
-        if (!response.ok) return null
+        const response = await fetch(`/api/restaurants/${restaurantId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ logo_url: upload.url }),
+        })
+        if (response.ok) return null
 
-        const { publicUrl } = await response.json()
-        return publicUrl
+        const body = await response.json().catch(() => null)
+        return body?.error?.message ?? tr('uploadFailed', { status: response.status })
+    }
+
+    const chooseLogo = (file: File | null) => {
+        const problem = file ? checkImage('restaurant-logos', file) : null
+        if (problem) {
+            setErrorMessage(problem === 'type'
+                ? tr('imageTypes')
+                : tr('fileTooLarge', { size: IMAGE_MAX_MB['restaurant-logos'] }))
+            setLogoFile(null)
+            return
+        }
+        setErrorMessage(null)
+        setLogoFile(file)
     }
 
     const save = async () => {
@@ -83,15 +100,13 @@ export default function RestaurantFormDialog({
             return
         }
 
-        // Upload logo if selected (edit mode only)
+        // Upload logo if selected (edit mode only). Keep the dialog open on failure.
         if (mode === 'edit' && logoFile && restaurant) {
-            const logoUrl = await uploadLogo(logoFile, restaurant.id)
-            if (logoUrl) {
-                await fetch(`/api/restaurants/${restaurant.id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ logo_url: logoUrl }),
-                })
+            const logoError = await saveLogo(logoFile, restaurant.id)
+            if (logoError) {
+                setErrorMessage(logoError)
+                setSaving(false)
+                return
             }
         }
 
@@ -187,8 +202,13 @@ export default function RestaurantFormDialog({
                             <Input
                                 id="restaurant-logo"
                                 type="file"
-                                accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                                onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
+                                accept={IMAGE_ACCEPT}
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0] ?? null
+                                    chooseLogo(file)
+                                    // A refused file must not stay selected
+                                    if (file && checkImage('restaurant-logos', file)) e.target.value = ''
+                                }}
                             />
                             {restaurant?.logo_url && (
                                 <p className="text-xs text-muted-foreground mt-1">

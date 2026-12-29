@@ -24,6 +24,7 @@ import { useFormat } from '@/lib/useFormat'
 import DefaultLanguageSetting from './DefaultLanguageSetting'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
+import { IMAGE_ACCEPT, IMAGE_MAX_MB, checkImage, uploadImage } from '@/lib/uploadImage'
 
 interface Restaurant {
   id: string;
@@ -42,8 +43,6 @@ interface Stats {
   totalStaff: number;
 }
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
-const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 export default function OwnerDashboard() {
   const tr = useTranslations('app');
@@ -149,36 +148,24 @@ export default function OwnerDashboard() {
   const uploadLogo = async (file: File) => {
     if (!restaurantId) return;
 
-    // Validate file type
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setErrorMessage(tr('imageTypes'));
-      return;
-    }
-
-    // Validate file size
-    if (file.size > MAX_FILE_SIZE) {
-      setErrorMessage(tr('fileTooLarge'));
+    const problem = checkImage('restaurant-logos', file);
+    if (problem) {
+      setErrorMessage(problem === 'type'
+        ? tr('imageTypes')
+        : tr('fileTooLarge', { size: IMAGE_MAX_MB['restaurant-logos'] }));
       return;
     }
 
     setUploading(true);
     setErrorMessage(null);
 
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('bucket', 'restaurant-logos');
-    formData.append('restaurantId', restaurantId);
-
-    const uploadResponse = await fetch('/api/uploads', { method: 'POST', body: formData });
-    if (!uploadResponse.ok) {
-      const errorMsg = await parseError(uploadResponse);
-      setErrorMessage(errorMsg);
+    const upload = await uploadImage('restaurant-logos', restaurantId, file);
+    if (!upload.ok) {
+      setErrorMessage(upload.message ?? tr('uploadFailed', { status: upload.status }));
       setUploading(false);
       return;
     }
-
-    const { data } = await uploadResponse.json();
-    const publicUrl = data?.publicUrl;
+    const publicUrl = upload.url;
 
     const updateResponse = await fetch(`/api/restaurants/${restaurantId}`, {
       method: 'PUT',
@@ -233,9 +220,14 @@ export default function OwnerDashboard() {
               <label className="inline-flex">
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp"
+                  accept={IMAGE_ACCEPT}
                   className="hidden"
-                  onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    // Clear it so the same file can be picked again after an error
+                    e.target.value = '';
+                    if (file) uploadLogo(file);
+                  }}
                   disabled={uploading}
                 />
                 <span className={`flex items-center justify-center h-11 w-11 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}>

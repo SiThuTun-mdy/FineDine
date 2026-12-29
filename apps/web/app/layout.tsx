@@ -22,6 +22,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#FE740F',
+  // Lets bottom bars keep clear of a phone's home indicator
+  viewportFit: 'cover',
 };
 
 export default async function RootLayout({

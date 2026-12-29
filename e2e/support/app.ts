@@ -82,10 +82,10 @@ export async function orderAndConfirm(page: Page) {
     return page.url().split('/').pop() as string
 }
 
-export async function signIn(page: Page, account: string) {
+export async function signIn(page: Page, account: string, password = 'password') {
     await page.goto('/login')
     await page.fill('#email', `${account}@demo.local`)
-    await page.fill('input[type=password]', 'password')
+    await page.fill('input[type=password]', password)
     await page.click('button[type=submit]')
     await page.waitForURL((url) => !url.pathname.startsWith('/login'))
 }

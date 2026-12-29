@@ -1,122 +1,208 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { CheckCircle2, CircleX, Plus, UtensilsCrossed } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { localizedText, type Translations } from '@restaurant-qr/shared'
-import { Card, CardContent } from '@/components/ui/card'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
-import ErrorState from '@/components/states/ErrorState'
+import BillCard from '@/components/order/BillCard'
+import OrderConfirmation from '@/components/order/OrderConfirmation'
+import OrderStatusCard, { type StatusCardItem } from '@/components/order/OrderStatusCard'
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
 import { RowsSkeleton } from '@/components/states/Skeletons'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
 import { priceItems } from '@/lib/bill'
+import { createClient } from '@/lib/supabase/client'
 import { useFormat } from '@/lib/useFormat'
+import { useOrderPlace } from '@/lib/useOrderPlace'
 
 interface TakeawayOrder {
-  status: string
-  payment_status: string
-  pickup_number: number
-  restaurant_id: string
-  restaurant: { name: string; tax_rate: number }
-  order_items: { id: string; quantity: number; unit_price: number; menu_item: { name: string; translations?: Translations } }[]
+    status: string
+    payment_status: 'PAID' | 'UNPAID' | 'REFUNDED'
+    pickup_number: number
+    created_at: string
+    restaurant_id: string
+    restaurant: { name: string; tax_rate: number }
+    order_items: StatusCardItem[]
 }
 
-const REFRESH_MS = 5000
+/** The same fallback as the dine-in tracker, for when the live connection drops */
+const FALLBACK_MS = 15_000
 
 function stateOf(order: TakeawayOrder) {
-  if (order.status === 'CANCELLED') return order.payment_status === 'PAID' ? 'refundDue' : 'cancelled'
-  if (order.status === 'COMPLETED') return 'collected'
-  if (order.payment_status === 'UNPAID') return 'payAtCounter'
-  if (order.status === 'PENDING') return 'waitingKitchen'
-  return order.status === 'READY' ? 'ready' : 'preparing'
+    if (order.status === 'CANCELLED') return order.payment_status === 'PAID' ? 'refundDue' : 'cancelled'
+    if (order.status === 'COMPLETED') return 'collected'
+    if (order.payment_status === 'UNPAID') return 'payAtCounter'
+    if (order.status === 'PENDING') return 'waitingKitchen'
+    return order.status === 'READY' ? 'ready' : 'preparing'
 }
 
 export default function TakeawayOrderPage() {
-  const t = useTranslations('takeaway')
-  const format = useFormat()
-  const orderId = useParams().orderId as string
-  const [order, setOrder] = useState<TakeawayOrder | null>(null)
-  const [missing, setMissing] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+    const t = useTranslations('takeaway')
+    const tTracker = useTranslations('tracker')
+    const tReceipt = useTranslations('receipt')
+    const format = useFormat()
+    const placeName = useOrderPlace()
+    const router = useRouter()
+    const orderId = useParams().orderId as string
+    const [order, setOrder] = useState<TakeawayOrder | null>(null)
+    const [missing, setMissing] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const [showTracker, setShowTracker] = useState(false)
+    const latestRequest = useRef(0)
 
-  useEffect(() => {
-    let stopped = false
-    const load = async () => {
-      try {
-        const response = await fetch(`/api/public/takeaway/${orderId}`, { cache: 'no-store' })
-        if (stopped) return
-        if (response.status === 404 || response.status === 400) setMissing(true)
-        else if (response.ok) setOrder((await response.json()).data)
-        setFailed(!response.ok)
-      } catch {
-        // Offline for a moment: the last state stays on screen
-        setFailed(true)
-      }
-    }
-    load()
-    const timer = setInterval(load, REFRESH_MS)
-    return () => {
-      stopped = true
-      clearInterval(timer)
-    }
-  }, [orderId, attempt])
+    const load = useCallback(async () => {
+        const request = ++latestRequest.current
+        try {
+            const response = await fetch(`/api/public/takeaway/${orderId}`, { cache: 'no-store' })
+            const body = response.ok ? await response.json() : null
+            // A slower, older answer must not undo a newer one
+            if (request !== latestRequest.current) return
+            if (response.status === 404 || response.status === 400) setMissing(true)
+            else if (body) setOrder(body.data)
+            setFailed(!response.ok)
+        } catch {
+            // Offline for a moment: the last state stays on screen
+            if (request === latestRequest.current) setFailed(true)
+        }
+    }, [orderId])
 
-  if (missing) return <p className="p-8 text-center text-gray-500">{t('notFound')}</p>
-  if (!order) {
-    const retry = () => {
-      setFailed(false)
-      setAttempt((n) => n + 1)
-    }
-    if (failed) return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />
-    return <RowsSkeleton className="mx-auto max-w-md p-4" />
-  }
+    useEffect(() => {
+        load()
+        const supabase = createClient()
+        // The database sends this when the order's status or payment changes
+        const channel = supabase
+            .channel(`takeaway:${orderId}`)
+            .on('broadcast', { event: 'changed' }, () => load())
+            // Reading again once connected catches a change made while connecting
+            .subscribe((state) => {
+                if (state === 'SUBSCRIBED') load()
+            })
+        const timer = setInterval(load, FALLBACK_MS)
+        return () => {
+            supabase.removeChannel(channel)
+            clearInterval(timer)
+        }
+    }, [orderId, load])
 
-  const state = stateOf(order)
-  const bill = priceItems(order.order_items, order.restaurant.tax_rate)
-
-  return (
-    <div className="min-h-dvh bg-gray-50 p-4">
-      <div className="flex justify-end">
-        <LanguageSwitcher />
-      </div>
-      <div className="max-w-md mx-auto space-y-4 py-4 text-center">
-        <h1 className="text-xl font-bold text-brand-blue">{order.restaurant.name}</h1>
-        <Card>
-          <CardContent className="py-6">
-            <p className="text-sm text-gray-500">{t('yourNumber')}</p>
-            <p id="pickup-number" className="text-6xl font-bold leading-[1.5] text-brand-orange">
-              {format.number(order.pickup_number)}
-            </p>
-            <p id="takeaway-state" className="mt-3 text-lg font-medium text-brand-blue" role="status">
-              {t(`states.${state}`)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="py-4 text-sm space-y-1">
-            {order.order_items.map((item) => (
-              <div key={item.id} className="flex justify-between gap-3 text-left">
-                <span className="min-w-0 break-words">
-                  {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
-                </span>
-                <span className="shrink-0">{format.money(item.unit_price * item.quantity)}</span>
-              </div>
-            ))}
-            <div className="flex justify-between border-t pt-2">
-              <span>{t('tax')}</span>
-              <span>{format.money(bill.tax)}</span>
+    if (missing) {
+        return (
+            <div className="min-h-dvh flex items-center justify-center p-4 text-center">
+                <div>
+                    <UtensilsCrossed className="h-10 w-10 mx-auto text-gray-300 mb-3" />
+                    <p className="text-gray-500">{t('notFound')}</p>
+                </div>
             </div>
-            <div className="flex justify-between font-bold text-brand-blue">
-              <span>{t('total')}</span>
-              <span>{format.money(bill.total)}</span>
-            </div>
-          </CardContent>
+        )
+    }
+    if (!order) {
+        const retry = () => {
+            setFailed(false)
+            load()
+        }
+        if (failed) return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />
+        return <RowsSkeleton rows={5} className="mx-auto max-w-md p-4 pt-16" />
+    }
+
+    const state = stateOf(order)
+    const cancelled = order.status === 'CANCELLED'
+    const menu = `/${order.restaurant_id}/takeaway`
+    const place = placeName({ pickup_number: order.pickup_number })
+
+    const pickup = (
+        <Card className="border-brand-orange/30">
+            <CardContent className="py-4 text-center">
+                <p className="text-sm text-gray-500">{t('yourNumber')}</p>
+                {/* Burmese digits hang below a line box as tall as the font */}
+                <p id="pickup-number" className="text-5xl font-bold leading-[1.5] text-brand-orange">
+                    {format.number(order.pickup_number)}
+                </p>
+                <p id="takeaway-state" className="mt-1 font-medium text-brand-blue" role="status">
+                    {t(`states.${state}`)}
+                </p>
+            </CardContent>
         </Card>
-        <Link href={`/${order.restaurant_id}/takeaway`} className="inline-flex min-h-11 items-center text-sm underline">
-          {t('orderAgain')}
-        </Link>
-      </div>
-    </div>
-  )
+    )
+
+    // A cancelled order has nothing to confirm
+    if (!showTracker && !cancelled) {
+        return (
+            <>
+                {failed && <StaleNotice onRetry={load} />}
+                <OrderConfirmation
+                    orderId={orderId}
+                    status={order.status}
+                    restaurantName={order.restaurant.name}
+                    place={place}
+                    taxRate={order.restaurant.tax_rate}
+                    items={order.order_items}
+                    onTrack={() => setShowTracker(true)}
+                >
+                    {pickup}
+                </OrderConfirmation>
+            </>
+        )
+    }
+
+    return (
+        <div className="min-h-dvh bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
+            {failed && <StaleNotice onRetry={load} />}
+            <div className="max-w-md mx-auto space-y-4 py-6">
+                <div className="flex justify-end">
+                    <LanguageSwitcher />
+                </div>
+                {!cancelled && (
+                    <div className="text-center animate-slide-up">
+                        <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 mb-3 shadow-md">
+                            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+                        </div>
+                        <h1 className="text-2xl font-bold text-brand-blue">{tTracker('orderPlaced')}</h1>
+                        <p className="text-sm text-gray-500 mt-0.5">{tTracker('orderPlacedBody')}</p>
+                        <button
+                            type="button"
+                            onClick={() => setShowTracker(false)}
+                            className="mt-1 min-h-11 text-sm font-medium text-brand-orange hover:underline"
+                        >
+                            {tTracker('viewConfirmed')}
+                        </button>
+                    </div>
+                )}
+
+                {pickup}
+
+                {cancelled ? (
+                    <Card className="animate-slide-up border-red-200 bg-red-50">
+                        <CardContent className="py-10 text-center">
+                            <div className="inline-flex items-center justify-center h-14 w-14 rounded-full bg-red-100 mb-4">
+                                <CircleX className="h-7 w-7 text-red-500" />
+                            </div>
+                            <h2 className="text-lg font-bold text-red-800 mb-6">{tTracker('cancelledTitle')}</h2>
+                            <Button className="w-full bg-brand-blue hover:bg-brand-blue/90" size="lg" onClick={() => router.push(menu)}>
+                                {tTracker('backToMenu')}
+                            </Button>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    <>
+                        <OrderStatusCard
+                            title={`${place} · ${format.time(order.created_at)}`}
+                            status={order.status}
+                            items={order.order_items}
+                        />
+                        <Button className="w-full bg-brand-orange hover:bg-brand-orange/90" size="lg" onClick={() => router.push(menu)}>
+                            <Plus className="h-4 w-4 mr-2" />
+                            {tTracker('orderMore')}
+                        </Button>
+                        <BillCard
+                            bill={priceItems(order.order_items, order.restaurant.tax_rate)}
+                            taxRate={order.restaurant.tax_rate}
+                            payment={order.payment_status}
+                        />
+                        <p className="text-center text-sm text-gray-500">{order.restaurant.name} · {tReceipt('orderNumber')} #{orderId.slice(0, 8).toUpperCase()}</p>
+                    </>
+                )}
+            </div>
+        </div>
+    )
 }

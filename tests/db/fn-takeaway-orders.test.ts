@@ -42,6 +42,23 @@ describe('take-away orders', () => {
     const move = async (role: keyof SeedFixture['profiles'], id: string, status: string) =>
         (await as(role)).rpc('update_order_status', { p_order_id: id, p_new_status: status })
 
+    it('tells a signed-out guest listening on the order when it changes, without any order data', async () => {
+        const id = await place()
+        const guest = createAnonClient()
+        const messages: unknown[] = []
+        const channel = guest.channel(`takeaway:${id}`).on('broadcast', { event: 'changed' }, (m) => messages.push(m.payload))
+        await new Promise<void>((resolve) => channel.subscribe((state) => state === 'SUBSCRIBED' && resolve()))
+
+        await pay(id)
+        await move('kitchen_staff', id, 'ACCEPTED')
+        for (let i = 0; i < 50 && messages.length < 2; i++) await new Promise((r) => setTimeout(r, 100))
+        await guest.removeChannel(channel)
+
+        expect(messages).toHaveLength(2)
+        // Only the id Realtime adds to every message: the channel is public
+        for (const message of messages) expect(Object.keys(message as object)).toEqual(['id'])
+    })
+
     it('lets a guest order without a table, with the next pick-up number', async () => {
         const first = await order(await place())
         const second = await order(await place())

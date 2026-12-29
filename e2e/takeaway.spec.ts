@@ -1,8 +1,10 @@
 import { test, expect, type Browser } from '@playwright/test'
-import { RESTAURANT, addDish, database, dish, resetRestaurant, signIn, useLanguage } from './support/app'
+import { RESTAURANT, addDish, database, dish, openMenu, resetRestaurant, signIn, useLanguage } from './support/app'
 import { expectCleanLayout } from './support/layout'
 
 // G11: take-away keeps working with the one-line cart and the order sheet
+
+const TRACK = /^(Track Order|အော်ဒါ ခြေရာခံမည်)$/
 
 const PHONES = [
     { width: 360, height: 780 },
@@ -58,7 +60,15 @@ for (const locale of ['en', 'my'] as const) {
             await sheet.getByRole('button', { name: /^(Place Order|အော်ဒါတင်မည်)$/ }).click()
             await page.waitForURL('**/order/takeaway/**')
             const orderId = page.url().split('/').pop() as string
+            // The same confirmation screen as dine-in, then the same tracker
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+            await expect(page.locator('#pickup-number')).toBeVisible()
+            await page.waitForTimeout(600)
+            await expectCleanLayout(page, 'take-away confirmation')
+            await page.getByRole('button', { name: TRACK }).click()
             await expect(page.locator('#takeaway-state')).toBeVisible()
+            await expect(page.getByRole('list').getByRole('listitem')).toHaveCount(5)
+            await page.waitForTimeout(600)
             await expectCleanLayout(page, 'pay at counter')
 
             const db = database()
@@ -88,7 +98,9 @@ for (const locale of ['en', 'my'] as const) {
             await cashier.locator('#takeaway-ready').getByRole('button').click()
             await expect.poll(async () => (await order())?.status).toBe('COMPLETED')
             await page.reload()
+            await page.getByRole('button', { name: TRACK }).click()
             await expect(page.locator('#takeaway-state')).toBeVisible()
+            await page.waitForTimeout(600)
             await expectCleanLayout(page, 'collected')
         })
     }
@@ -115,11 +127,14 @@ test('a paid take-away order that is cancelled shows the refund to guest and cas
     await expectCleanLayout(cashier, 'cashier: refund due')
     await page.reload()
     await expect(page.locator('#takeaway-state')).toBeVisible()
+    await page.waitForTimeout(600)
     await expectCleanLayout(page, 'guest: refund due')
 })
 
 test('a take-away status that cannot load says so, and recovers', async ({ page }) => {
     await useLanguage(page, 'en')
+    // Without the live connection, so the page cannot recover before the button is tried
+    await page.routeWebSocket(/realtime/, () => {})
     await page.goto(`/${RESTAURANT}/takeaway`)
     await addDish(page, 'Garlic Bread')
     await page.locator('#cart-bar').click()
@@ -132,4 +147,67 @@ test('a take-away status that cannot load says so, and recovers', async ({ page 
     await page.unroute('**/api/public/takeaway/**')
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.locator('#pickup-number')).toBeVisible()
+})
+
+// Well under the 15 s fallback: only the live message can pass these
+const LIVE = { timeout: 4_000 }
+
+test('the take-away tracker follows each change live, like dine-in', async ({ page }) => {
+    await useLanguage(page, 'en')
+    await page.goto(`/${RESTAURANT}/takeaway`)
+    await addDish(page, 'Garlic Bread')
+    await page.locator('#cart-bar').click()
+    await page.getByRole('button', { name: 'Place Order' }).click()
+    await page.waitForURL('**/order/takeaway/**')
+    const orderId = page.url().split('/').pop() as string
+    await page.getByRole('button', { name: 'Track Order' }).click()
+    const current = page.locator('[aria-current=step]')
+    await expect(current).toHaveText('Pending')
+    // Let the channel finish joining
+    await page.waitForTimeout(2000)
+
+    const db = database()
+    await db.from('orders').update({ payment_status: 'PAID' }).eq('id', orderId)
+    await expect(page.locator('#takeaway-state')).toHaveText('Paid. Waiting for the kitchen.', LIVE)
+    await expect(page.getByText('Bill paid')).toBeVisible()
+    for (const [status, label] of [['ACCEPTED', 'Accepted'], ['PREPARING', 'Preparing'], ['READY', 'Ready'], ['COMPLETED', 'Completed']]) {
+        await db.from('orders').update({ status }).eq('id', orderId)
+        await expect(current).toHaveText(label, LIVE)
+    }
+})
+
+test('a cancelled take-away order shows the cancelled screen live', async ({ page }) => {
+    await useLanguage(page, 'en')
+    await page.goto(`/${RESTAURANT}/takeaway`)
+    await addDish(page, 'Garlic Bread')
+    await page.locator('#cart-bar').click()
+    await page.getByRole('button', { name: 'Place Order' }).click()
+    await page.waitForURL('**/order/takeaway/**')
+    await expect(page.locator('#pickup-number')).toBeVisible()
+    await page.waitForTimeout(2000)
+
+    await database().from('orders').update({ status: 'CANCELLED' }).eq('id', page.url().split('/').pop())
+    await expect(page.getByRole('heading', { name: 'Order Cancelled' })).toBeVisible(LIVE)
+    await page.getByRole('button', { name: 'Back to Menu' }).click()
+    await expect(page).toHaveURL(new RegExp(`${RESTAURANT}/takeaway$`))
+})
+
+test('the dine-in tracker still follows each change live', async ({ page }) => {
+    await useLanguage(page, 'en')
+    await openMenu(page)
+    await addDish(page, 'Garlic Bread')
+    await page.locator('#cart-bar').click()
+    await page.getByRole('button', { name: 'Place Order' }).click()
+    await page.waitForURL('**/order/confirmation/**')
+    const orderId = page.url().split('/').pop() as string
+    await page.getByRole('button', { name: 'Track Order' }).click()
+    const current = page.locator('[aria-current=step]')
+    await expect(current).toHaveText('Pending')
+    // Database change feeds take a few seconds to start
+    await page.waitForTimeout(5000)
+
+    for (const [status, label] of [['ACCEPTED', 'Accepted'], ['PREPARING', 'Preparing'], ['READY', 'Ready']]) {
+        await database().from('orders').update({ status }).eq('id', orderId)
+        await expect(current).toHaveText(label, LIVE)
+    }
 })

@@ -12,7 +12,7 @@ const ALLOWED_ROLES = ['restaurant_owner', 'manager', 'super_admin']
 const DETAIL_ROLES = ['restaurant_owner', 'super_admin']
 const DETAIL_FIELDS = ['name', 'description', 'price', 'category_id'] as const
 // Managers may change these; translations are menu text they are allowed to maintain
-const STATUS_FIELDS = ['is_available', 'image_url', 'special_date', 'translations'] as const
+const STATUS_FIELDS = ['is_available', 'is_sold_out', 'image_url', 'special_date', 'translations'] as const
 
 export async function PUT(
     request: Request,
@@ -62,6 +62,10 @@ export async function PUT(
 
     if ('special_date' in filtered && !specialDateSchema.safeParse(filtered.special_date).success) {
         return err('VALIDATION_ERROR', 'special_date must be a YYYY-MM-DD date or null', 400)
+    }
+
+    if ('is_sold_out' in filtered && typeof filtered.is_sold_out !== 'boolean') {
+        return err('VALIDATION_ERROR', 'is_sold_out must be true or false', 400)
     }
 
     const details = menuItemDetailsSchema.safeParse(filtered)

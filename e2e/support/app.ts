@@ -36,7 +36,7 @@ export async function resetRestaurant() {
     await db.from('order_sessions').delete().in('table_id', tableIds)
     await db.from('bills').delete().in('table_id', tableIds)
     await db.from('tables').update({ status: 'AVAILABLE' }).eq('restaurant_id', RESTAURANT)
-    const reset = await db.from('menu_items').update({ is_available: true, special_date: null }).eq('restaurant_id', RESTAURANT)
+    const reset = await db.from('menu_items').update({ is_available: true, is_sold_out: false, special_date: null }).eq('restaurant_id', RESTAURANT)
     if (reset.error) throw reset.error
 }
 

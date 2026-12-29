@@ -151,6 +151,28 @@ describe('PUT /api/menu-items/[menuItemId]', () => {
         expect(response.status).toBe(200)
     })
 
+    it.each([
+        ['manager', true, 200, true],
+        ['restaurant_owner', true, 200, true],
+        ['cashier', true, 403, false],
+        ['manager', 'yes', 400, false],
+    ] as const)('sold out as %s with %s answers %i', async (role, value, status, soldOut) => {
+        const fixture = await seedTestData(serviceClient)
+        const client = await createRoleClient(fixture.profiles[role].email, fixture.profiles[role].password)
+        const cookie = await buildAuthCookie(client)
+
+        const response = await fetch(`${BASE_URL}/api/menu-items/${fixture.menuItemId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Cookie: cookie },
+            body: JSON.stringify({ is_sold_out: value }),
+            redirect: 'manual',
+        })
+
+        expect(response.status).toBe(status)
+        const { data } = await serviceClient.from('menu_items').select('is_sold_out').eq('id', fixture.menuItemId).single()
+        expect(data?.is_sold_out).toBe(soldOut)
+    })
+
     it('allows owner to update image_url', async () => {
         const fixture = await seedTestData(serviceClient)
         const client = await createRoleClient(

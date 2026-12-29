@@ -98,7 +98,9 @@ If the page says **This reset link is invalid or has expired**, tap **Request a 
 
 - **Categories**: Tap a category tab (e.g., "Appetizers", "Main Course", "Desserts") to filter items.
 - **Item details**: Each item shows its name, description, price, and photo.
-- **Availability**: Unavailable items are greyed out and cannot be ordered.
+- **Sold out**: A sold-out dish stays on the menu, greyed and labelled, but cannot be ordered. If a
+  dish sells out while it is in your order, remove it to place the rest.
+- **Unavailable**: Dishes the restaurant has turned off are not shown.
 - **Scroll** through the full menu at your own pace — there is no rush.
 
 ### 2.3 Placing an Order
@@ -320,6 +322,12 @@ The manager dashboard provides:
 | Manage tables | Update table status, view table history |
 | View staff | See the staff list and their assigned roles |
 | Daily reports | Access daily sales summaries and performance metrics |
+
+### Sold out dishes
+
+In the **Sold out dishes** card, tap **Mark sold out** beside a dish. Guests still see it but cannot
+order it; orders already placed are not changed. Tap **Sold out** again to put it back on sale. It
+does not switch back by itself. Owners have the same card.
 
 ### 6.4 Reports
 

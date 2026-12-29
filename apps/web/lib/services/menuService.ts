@@ -15,6 +15,7 @@ export const CATEGORY_MISMATCH = 'Category does not belong to this restaurant'
 
 export type MenuItemChanges = MenuItemDetailsInput & {
     is_available?: boolean
+    is_sold_out?: boolean
     image_url?: string | null
     special_date?: string | null
 }

@@ -20,10 +20,13 @@ interface Props {
     onQuantity: (itemId: string, delta: number) => void
     onRemark: (itemId: string, remark: string) => void
     onPlaceOrder: () => void
+    /** Set for take-away only, where the guest may leave a name */
+    customerName?: string
+    onCustomerName?: (name: string) => void
 }
 
 /** One line at the bottom of the menu; tapping it opens the order. */
-export default function CartBar({ cart, total, submitting, errorMessage, onQuantity, onRemark, onPlaceOrder }: Props) {
+export default function CartBar({ cart, total, submitting, errorMessage, onQuantity, onRemark, onPlaceOrder, customerName, onCustomerName }: Props) {
     const t = useTranslations('menu')
     const format = useFormat()
     const [open, setOpen] = useState(false)
@@ -72,12 +75,13 @@ export default function CartBar({ cart, total, submitting, errorMessage, onQuant
             </div>
 
             <Dialog open={open} onOpenChange={(next) => !next && hide()}>
-                <DialogContent closeLabel={t('close')}>
+                <DialogContent closeLabel={t('close')} className="[@media(max-height:640px)]:max-h-[95dvh]">
                     <DialogTitle className="pr-10 text-brand-blue">{t('yourOrder')}</DialogTitle>
                     <DialogDescription className="sr-only">{t('items', { count: format.number(count) })}</DialogDescription>
 
-                    {/* Only the dishes scroll: the total and buttons stay in reach */}
-                    <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
+                    {/* Only the dishes scroll, but always with room for one dish and its remark. With the keyboard
+                        open on a short screen the whole sheet scrolls instead. */}
+                    <ul className="min-h-28 flex-1 divide-y overflow-y-auto">
                         {cart.map((line) => {
                             const name = localizedText(line.menuItem, format.locale).name
                             return (
@@ -104,6 +108,15 @@ export default function CartBar({ cart, total, submitting, errorMessage, onQuant
                         <span>{t('total')}</span>
                         <span>{format.money(total)}</span>
                     </div>
+                    {customerName !== undefined && (
+                        <Input
+                            maxLength={60}
+                            value={customerName}
+                            onChange={(e) => onCustomerName?.(e.target.value)}
+                            placeholder={t('namePlaceholder')}
+                            aria-label={t('namePlaceholder')}
+                        />
+                    )}
                     {errorMessage && (
                         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-600">
                             {errorMessage}

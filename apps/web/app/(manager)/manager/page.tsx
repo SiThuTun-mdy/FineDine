@@ -28,6 +28,8 @@ import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import { useFormat } from '@/lib/useFormat'
+import { useOrderPlace } from '@/lib/useOrderPlace'
+import { countsAsSale, isActiveOrder } from '@/lib/orderKind'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
 import { localizedText } from '@restaurant-qr/shared'
@@ -37,9 +39,12 @@ interface Order {
   status: string;
   payment_status: string;
   created_at: string;
+  pickup_number: number | null;
+  order_type: string;
   table: {
     table_number: number;
-  };
+    name?: string | null;
+  } | null;
   order_items: {
     quantity: number;
     unit_price: number;
@@ -59,6 +64,7 @@ export default function ManagerDashboard() {
   const tStatus = useTranslations('statusCode');
   const say = useServerMessage();
   const format = useFormat()
+  const placeName = useOrderPlace()
   const [orders, setOrders] = useState<Order[]>([]);
   const [stats, setStats] = useState<DailyStats>({
     totalOrders: 0,
@@ -119,6 +125,8 @@ export default function ManagerDashboard() {
           status,
           payment_status,
           created_at,
+          order_type,
+          pickup_number,
           table:tables(table_number),
           order_items(quantity, unit_price)
         `)
@@ -132,13 +140,8 @@ export default function ManagerDashboard() {
         setOrders(orders);
 
         // Calculate stats
-        const completed = orders.filter(
-          (o) => o.status === 'COMPLETED'
-        );
-        const active = orders.filter(
-          (o) =>
-            o.status !== 'COMPLETED' && o.status !== 'CANCELLED'
-        );
+        const completed = orders.filter(countsAsSale);
+        const active = orders.filter(isActiveOrder);
 
         const totalRevenue = completed.reduce((sum, o) => {
           const orderTotal = o.order_items.reduce(
@@ -151,7 +154,7 @@ export default function ManagerDashboard() {
 
         setStats({
           totalOrders: orders.length,
-          completedOrders: completed.length,
+          completedOrders: orders.filter((o) => o.status === 'COMPLETED').length,
           activeOrders: active.length,
           totalRevenue,
           averageOrderValue:
@@ -321,7 +324,7 @@ export default function ManagerDashboard() {
                           <Receipt className="h-4 w-4" />
                         </div>
                         <div className="font-medium">
-                          {tr('table', { number: format.number(order.table.table_number) })}
+                          {placeName(order)}
                         </div>
                         <div className="text-sm text-gray-500">
                           {format.time(order.created_at)}
@@ -388,8 +391,8 @@ export default function ManagerDashboard() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    {tr('table', { number: format.number(selectedOrder.table.table_number) })}
-                    {selectedOrder.table.name && ` — ${selectedOrder.table.name}`}
+                    {placeName(selectedOrder)}
+                    {selectedOrder.table?.name && ` — ${selectedOrder.table.name}`}
                   </DialogTitle>
                 </DialogHeader>
 

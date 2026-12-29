@@ -135,13 +135,16 @@ export interface Order {
   restaurant_id: string;
   table_session_id: string | null;
   bill_id: string | null;
-  table_id: string;
+  table_id: string | null;
   customer_name: string | null;
   status: OrderStatus;
   payment_status: OrderPaymentStatus;
   special_instructions: string | null;
   created_at: string;
   updated_at: string;
+  order_type?: 'DINE_IN' | 'TAKEAWAY';
+  /** Only take-away orders have one. */
+  pickup_number?: number | null;
 }
 
 export interface OrderItem {

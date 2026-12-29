@@ -1,5 +1,6 @@
 import {
     calculateBill,
+    priceItems,
     chargeableOrders,
     countUnservedOrders,
     groupByBill,
@@ -55,5 +56,14 @@ describe('bill', () => {
             ['b', ['2']],
             ['4', ['4']],
         ])
+    })
+})
+
+describe('priceItems', () => {
+    it('prices items even when their order was cancelled, so a refund shows its amount', () => {
+        const items = [{ unit_price: 6.5, quantity: 1 }]
+
+        expect(calculateBill([{ status: 'CANCELLED', payment_status: 'PAID', order_items: items }], 0.0825).total).toBe(0)
+        expect(priceItems(items, 0.0825)).toMatchObject({ subtotal: 6.5, tax: 0.54, total: 7.04 })
     })
 })

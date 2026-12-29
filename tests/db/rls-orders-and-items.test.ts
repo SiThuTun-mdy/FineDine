@@ -7,7 +7,7 @@ describe('orders and order_items RLS', () => {
 
   beforeEach(() => resetDatabase(serviceClient));
 
-  it('a waiter can update order status — RLS is intentionally permissive here; business-rule enforcement belongs to the API layer', async () => {
+  it('a waiter cannot change an order by writing to the table', async () => {
     const fixture = await seedTestData(serviceClient);
     const { data: order } = await serviceClient
       .from('orders')
@@ -28,11 +28,8 @@ describe('orders and order_items RLS', () => {
       .update({ status: 'ACCEPTED' })
       .eq('id', order!.id);
 
-    // RLS policy orders_update_waiter allows this at the DB row-security level.
-    // Business-rule enforcement (only kitchen should transition status) belongs
-    // to the API layer per CLAUDE.md's three-layer permission model — this test
-    // documents that RLS alone is intentionally permissive here.
-    expect(error).toBeNull();
+    // Only the database functions write orders
+    expect(error?.code).toBe('42501');
   });
 
   it('a cashier cannot view order_items for another restaurant', async () => {

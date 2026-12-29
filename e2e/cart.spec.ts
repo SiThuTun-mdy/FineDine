@@ -30,7 +30,11 @@ test('Back to menu, the X and the phone Back button all keep the order', async (
         () => dialog.getByRole('button', { name: 'Back to menu' }).click(),
         () => dialog.getByRole('button', { name: 'Close' }).click(),
         () => page.goBack(),
-        () => page.mouse.click(180, 20),
+        async () => {
+            // The dialog starts listening for outside taps a moment after it opens: let it finish sliding in
+            await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)))
+            await page.mouse.click(180, 20)
+        },
     ]
     for (const close of closers) {
         await page.locator('#cart-bar').click()

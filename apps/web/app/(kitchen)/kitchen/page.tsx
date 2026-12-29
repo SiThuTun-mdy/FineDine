@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFormat } from '@/lib/useFormat'
+import { useOrderPlace } from '@/lib/useOrderPlace'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
 import { localizedText } from '@restaurant-qr/shared'
@@ -38,10 +39,11 @@ interface Order {
   status: string;
   created_at: string;
   special_instructions: string | null;
+  pickup_number: number | null;
   table: {
     table_number: number;
     name: string | null;
-  };
+  } | null;
   order_items: OrderItem[];
 }
 
@@ -88,6 +90,7 @@ export default function KitchenDashboard() {
   const tStatus = useTranslations('statusCode');
   const say = useServerMessage();
   const format = useFormat()
+  const placeName = useOrderPlace()
   const [orders, setOrders] = useState<Order[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [rejectingOrderId, setRejectingOrderId] = useState<string | null>(null);
@@ -116,6 +119,7 @@ export default function KitchenDashboard() {
         status,
         created_at,
         special_instructions,
+        pickup_number,
         table:tables(table_number, name),
         order_items(
           id,
@@ -127,6 +131,8 @@ export default function KitchenDashboard() {
       )
       .eq("restaurant_id", profile.restaurant_id)
       .in("status", ["PENDING", "ACCEPTED", "PREPARING"])
+      // Take-away orders are cooked only once paid
+      .or("order_type.eq.DINE_IN,payment_status.eq.PAID")
       .order("created_at", { ascending: true })
       .throwOnError();
 
@@ -226,9 +232,9 @@ export default function KitchenDashboard() {
                     <div className="flex items-start justify-between mb-4">
                       <div>
                         <h3 className="text-xl font-bold text-brand-blue">
-                          {tr('table', { number: format.number(order.table.table_number) })}
+                          {placeName(order)}
                         </h3>
-                        {order.table.name && (
+                        {order.table?.name && (
                           <p className="text-gray-400 text-xs mt-0.5">
                             {order.table.name}
                           </p>

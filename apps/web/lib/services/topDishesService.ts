@@ -37,6 +37,8 @@ export async function getTopDishes(
             .eq('order.restaurant_id', restaurantId)
             .gte('order.created_at', since)
             .neq('order.status', 'CANCELLED')
+            // A take-away order nobody paid for was never made
+            .or('order_type.eq.DINE_IN,payment_status.eq.PAID', { referencedTable: 'order' })
             .neq('order.payment_status', 'REFUNDED')
             .order('id')
             .range(from, from + PAGE_SIZE - 1)

@@ -32,7 +32,7 @@ describe('payments RLS', () => {
     expect(data).toEqual([]);
   });
 
-  it('a cashier can insert a payment', async () => {
+  it('a cashier cannot write a payment without the payment function', async () => {
     const fixture = await seedTestData(serviceClient);
     const { data: order } = await serviceClient
       .from('orders')
@@ -52,6 +52,6 @@ describe('payments RLS', () => {
       payment_method: 'CASH',
     });
 
-    expect(error).toBeNull();
+    expect(error?.code).toBe('42501');
   });
 });

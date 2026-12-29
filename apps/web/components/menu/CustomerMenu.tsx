@@ -18,6 +18,7 @@ import CartBar from './CartBar'
 import CategoryNav from './CategoryNav'
 import MenuItemRow from './MenuItemRow'
 import MenuSkeleton from './MenuSkeleton'
+import OrderTypeChoice from './OrderTypeChoice'
 import type { CartItem, Category, MenuItem } from './types'
 
 interface Restaurant {
@@ -26,8 +27,9 @@ interface Restaurant {
   logo_url: string | null;
 }
 
-/** The guest menu for the table whose QR code was scanned. */
-export default function CustomerMenu({ restaurantId, tableNumber }: { restaurantId: string; tableNumber: string }) {
+/** The guest menu. Without a table number it takes a take-away order. */
+export default function CustomerMenu({ restaurantId, tableNumber }: { restaurantId: string; tableNumber: string | null }) {
+  const takeaway = tableNumber === null
   const format = useFormat()
   const t = useTranslations('menu');
   const router = useRouter();
@@ -41,6 +43,8 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
   const [showTracker, setShowTracker] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [tableId, setTableId] = useState<string | null>(null);
+  const [chosenDineIn, setChosenDineIn] = useState(false);
+  const [customerName, setCustomerName] = useState('');
   const supabase = useRef(createClient()).current;
 
   const { status, stale, reload, retry } = useLoad(async () => {
@@ -89,13 +93,15 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
 
         // Look up the table to get tableId — needed to render OrderTracker
         // on subsequent visits
-        const { data: tableData } = await supabase
-          .from('tables')
-          .select('id')
-          .eq('restaurant_id', restaurantId)
-          .eq('table_number', parseInt(tableNumber))
-          .maybeSingle()
-          .throwOnError();
+        const { data: tableData } = tableNumber
+          ? await supabase
+              .from('tables')
+              .select('id')
+              .eq('restaurant_id', restaurantId)
+              .eq('table_number', parseInt(tableNumber))
+              .maybeSingle()
+              .throwOnError()
+          : { data: null };
 
         if (tableData) {
           setTableId(tableData.id);
@@ -129,7 +135,7 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
   }, [restaurantId, tableNumber]);
 
   // Stale ?orderPlaced=true in URL but no open bill → clean the URL
-  const staleOrderParam = status === 'ready' && !hasOpenBill && searchParams.get('orderPlaced') === 'true';
+  const staleOrderParam = !takeaway && status === 'ready' && !hasOpenBill && searchParams.get('orderPlaced') === 'true';
   useEffect(() => {
     if (staleOrderParam) {
       router.replace(`/${restaurantId}/${tableNumber}`);
@@ -182,6 +188,29 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
     setSubmitting(true);
     setErrorMessage(null);
 
+    const items = cart.map((item) => ({
+      menu_item_id: item.menuItem.id,
+      quantity: item.quantity,
+      special_instructions: item.special_instructions || null,
+    }));
+
+    if (tableNumber === null) {
+      const { data, error } = await supabase.rpc('create_takeaway_order', {
+        p_restaurant_id: restaurantId,
+        p_customer_name: customerName,
+        p_items: items,
+      });
+      if (error) {
+        // Database messages are English only
+        setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
+        setSubmitting(false);
+      } else {
+        // As for dine-in: replace the open cart's history entry and stay busy until gone
+        router.replace(`/order/takeaway/${data}`);
+      }
+      return;
+    }
+
     // Find or create table
     const { data: tableData } = await supabase
       .from('tables')
@@ -202,11 +231,7 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
     const { data, error } = await supabase.rpc('create_order_with_session', {
       p_restaurant_id: restaurantId,
       p_table_id: tableData.id,
-      p_items: cart.map((item) => ({
-        menu_item_id: item.menuItem.id,
-        quantity: item.quantity,
-        special_instructions: item.special_instructions || null,
-      })),
+      p_items: items,
     });
 
     if (error) {
@@ -238,13 +263,25 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
     );
   }
 
-  if (showTracker && tableId) {
+  if (showTracker && tableId && tableNumber) {
     return (
       <OrderTracker
         restaurantId={restaurantId}
         tableId={tableId}
         tableNumber={tableNumber}
         onOrderMore={() => setShowTracker(false)}
+      />
+    );
+  }
+
+  // Ask a new table visit how they will eat. With a bill already open they are dining in.
+  const returning = searchParams.get('menu') === '1' || searchParams.get('orderPlaced') === 'true';
+  if (!takeaway && !hasOpenBill && !chosenDineIn && !returning) {
+    return (
+      <OrderTypeChoice
+        restaurantId={restaurantId}
+        restaurantName={restaurant.name}
+        onDineIn={() => setChosenDineIn(true)}
       />
     );
   }
@@ -278,7 +315,7 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
             <div className="min-w-0">
               <h1 className="break-words text-lg font-bold text-white">{restaurant.name}</h1>
               <span className="mt-0.5 inline-block rounded-full bg-white/90 px-2 py-0.5 text-xs font-medium text-brand-blue">
-                {t('table', { number: format.number(Number(tableNumber)) })}
+                {takeaway ? t('takeaway') : t('table', { number: format.number(Number(tableNumber)) })}
               </span>
             </div>
           </div>
@@ -327,6 +364,8 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
         onQuantity={updateQuantity}
         onRemark={updateSpecialInstructions}
         onPlaceOrder={placeOrder}
+        customerName={takeaway ? customerName : undefined}
+        onCustomerName={setCustomerName}
       />
     </div>
   );

@@ -24,6 +24,7 @@ import {
 import { chargeableOrders, countUnservedOrders, groupByBill } from '@/lib/bill';
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling';
 import { useFormat } from '@/lib/useFormat'
+import { useOrderPlace } from '@/lib/useOrderPlace'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
 
@@ -41,9 +42,11 @@ interface Order {
   status: string;
   payment_status: string;
   created_at: string;
+  pickup_number: number | null;
   table: {
     table_number: number;
-  };
+    name?: string | null;
+  } | null;
 }
 
 const tableStatusMeta: Record<
@@ -91,6 +94,7 @@ export default function StaffDashboard() {
   const tTable = useTranslations('tableStatus');
   const say = useServerMessage();
   const format = useFormat()
+  const placeName = useOrderPlace()
   const [tables, setTables] = useState<Table[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -126,9 +130,12 @@ export default function StaffDashboard() {
           status,
           payment_status,
           created_at,
+          pickup_number,
           table:tables(table_number)
         `)
         .eq('restaurant_id', profile.restaurant_id)
+        // Unpaid take-away orders are the cashier's business only
+        .or('order_type.eq.DINE_IN,payment_status.neq.UNPAID')
         .order('created_at', { ascending: false })
         .throwOnError(),
     ]);
@@ -376,7 +383,7 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              {tr('table', { number: format.number(order.table.table_number) })}
+                              {placeName(order)}
                             </div>
                             <div className="text-sm text-gray-500">
                               {format.time(order.created_at)}
@@ -415,7 +422,7 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              {tr('table', { number: format.number(billOrders[0].table.table_number) })}
+                              {placeName(billOrders[0])}
                             </div>
                             <div className="text-sm text-gray-500">
                               {tr('ordersOnBill', { count: billOrders.length, shown: format.number(billOrders.length) })}
@@ -454,7 +461,7 @@ export default function StaffDashboard() {
                           </div>
                           <div>
                             <div className="font-medium">
-                              {tr('table', { number: format.number(order.table.table_number) })}
+                              {placeName(order)}
                             </div>
                             <div className="text-sm text-gray-500">
                               {format.time(order.created_at)}

@@ -44,8 +44,14 @@ export async function useLanguage(page: Page, locale: 'en' | 'my') {
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: 'http://localhost:3000' }])
 }
 
+/** A table visit with no open bill is first asked: dine in or take away. */
+export async function chooseDineIn(page: Page) {
+    await page.getByRole('button', { name: /^(Dine in|ဆိုင်မှာစားမည်)$/ }).click()
+}
+
 export async function openMenu(page: Page, table = 1) {
     await page.goto(`/${RESTAURANT}/${table}`)
+    await chooseDineIn(page)
     await expect(page.getByRole('heading', { name: 'Grilled Salmon' }).first()).toBeVisible()
 }
 

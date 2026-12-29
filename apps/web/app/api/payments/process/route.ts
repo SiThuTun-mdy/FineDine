@@ -37,15 +37,15 @@ export async function POST(request: Request) {
         )
     }
 
+    const { data: order } = await supabase
+        .from('orders')
+        .select('restaurant_id, order_type')
+        .eq('id', parsed.data.order_id)
+        .single()
+
     // Restaurant-membership check: ensure the order belongs to the user's restaurant.
     // super_admin (restaurant_id = null) bypasses this check.
     if (profile.restaurant_id !== null) {
-        const { data: order } = await supabase
-            .from('orders')
-            .select('restaurant_id')
-            .eq('id', parsed.data.order_id)
-            .single()
-
         if (!order) {
             return err('NOT_FOUND', 'Not found', 404)
         }
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         }
     }
 
-    const result = await processPayment(supabase, parsed.data)
+    const result = await processPayment(supabase, parsed.data, order?.order_type === 'TAKEAWAY')
 
     if ('error' in result) {
         const status = result.error.includes('Forbidden') ? 403 : 422

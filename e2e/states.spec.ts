@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { addDish, openMenu, orderAndConfirm, resetRestaurant, signIn, useLanguage } from './support/app'
+import { addDish, chooseDineIn, openMenu, orderAndConfirm, resetRestaurant, signIn, useLanguage } from './support/app'
 
 // Loading shows a skeleton; a failed load says so and never looks like "nothing here"
 
@@ -49,7 +49,10 @@ test('guest menu', async ({ page }) => {
         () => page.goto('/00000000-0000-4000-8000-000000000001/1'),
         /rest\/v1\/menu_categories|rest\/v1\/categories/,
         /not found/i,
-        () => expect(page.getByRole('heading', { name: 'Garlic Bread' }).first()).toBeVisible()
+        async () => {
+            await chooseDineIn(page)
+            await expect(page.getByRole('heading', { name: 'Garlic Bread' }).first()).toBeVisible()
+        }
     )
 })
 

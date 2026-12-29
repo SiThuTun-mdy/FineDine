@@ -103,7 +103,8 @@ export default function OwnerDashboard() {
               .from('orders')
               .select('*', { count: 'exact', head: true })
               .eq('restaurant_id', profile.restaurant_id)
-              .not('status', 'in', '(COMPLETED,CANCELLED)'),
+              .not('status', 'in', '(COMPLETED,CANCELLED)')
+              .or('order_type.eq.DINE_IN,payment_status.neq.UNPAID'),
             supabase
               .from('payments')
               .select('total_amount')

@@ -25,6 +25,8 @@ import { CreditCard, DollarSign, Smartphone, Receipt, History } from "lucide-rea
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useFormat } from '@/lib/useFormat'
+import { useOrderPlace } from '@/lib/useOrderPlace'
+import TakeawayPanel from './TakeawayPanel'
 import { parseDecimalInput } from '@restaurant-qr/shared'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
@@ -88,12 +90,12 @@ interface RecentPayment {
   total_amount: number;
   payment_status: string;
   notes: string | null;
-  order: { table: { table_number: number } };
+  order: { pickup_number: number | null; table: { table_number: number } | null };
 }
 
 interface RefundTarget {
   id: string;
-  tableNumber: number;
+  place: string;
   amount: number;
 }
 
@@ -102,6 +104,7 @@ function CashierDashboardContent() {
   const tStatus = useTranslations('statusCode');
   const say = useServerMessage();
   const format = useFormat()
+  const placeName = useOrderPlace()
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
@@ -151,6 +154,8 @@ function CashierDashboardContent() {
       `,
       )
       .eq("restaurant_id", profile.restaurant_id)
+      // Take-away orders are handled by their own panel
+      .eq("order_type", "DINE_IN")
       .neq("status", "CANCELLED")
       .eq("payment_status", "UNPAID")
       .order("created_at", { ascending: true })
@@ -202,7 +207,7 @@ function CashierDashboardContent() {
     const { data } = await supabase
       .from("payments")
       .select(
-        "id, total_amount, payment_status, notes, order:orders(table:tables(table_number))",
+        "id, total_amount, payment_status, notes, order:orders(pickup_number, table:tables(table_number))",
       )
       .eq("restaurant_id", profile.restaurant_id)
       .in("payment_status", ["COMPLETED", "REFUNDED"])
@@ -351,6 +356,8 @@ function CashierDashboardContent() {
             {say(errorMessage)}
           </div>
         )}
+
+        <TakeawayPanel taxRate={taxRate} onPaymentsChanged={fetchRecentPayments} />
 
         <Card>
           <CardHeader>
@@ -592,7 +599,7 @@ function CashierDashboardContent() {
               <>
                 <DialogHeader>
                   <DialogTitle className="text-brand-blue">
-                    {tr('refundTable', { number: format.number(refundTarget.tableNumber), amount: format.money(refundTarget.amount) })}
+                    {refundTarget.place} · {format.money(refundTarget.amount)}
                   </DialogTitle>
                 </DialogHeader>
 
@@ -677,7 +684,7 @@ function CashierDashboardContent() {
                         <span className="flex items-center justify-center h-7 w-7 rounded-full bg-emerald-100 text-emerald-700 shrink-0">
                           <DollarSign className="h-3.5 w-3.5" />
                         </span>
-                        {tr('tablePayment', { number: format.number(payment.order.table.table_number), amount: format.money(Number(payment.total_amount)) })}
+                        {placeName(payment.order)} · {format.money(Number(payment.total_amount))}
                         {payment.payment_status === "REFUNDED" && (
                           <Badge className={paymentStatusColors["REFUNDED"]}>
                             {tr('refunded')}
@@ -697,7 +704,7 @@ function CashierDashboardContent() {
                         onClick={() => {
                           setRefundTarget({
                             id: payment.id,
-                            tableNumber: payment.order.table.table_number,
+                            place: placeName(payment.order),
                             amount: Number(payment.total_amount),
                           });
                           setRefundReason("");

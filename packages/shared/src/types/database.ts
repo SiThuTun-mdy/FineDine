@@ -368,11 +368,13 @@ export type Database = {
           created_at: string
           customer_name: string | null
           id: string
+          order_type: Database["public"]["Enums"]["order_type"]
           payment_status: Database["public"]["Enums"]["order_payment_status"]
+          pickup_number: number | null
           restaurant_id: string
           special_instructions: string | null
           status: Database["public"]["Enums"]["order_status"]
-          table_id: string
+          table_id: string | null
           table_session_id: string | null
           updated_at: string
         }
@@ -381,11 +383,13 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           id?: string
+          order_type?: Database["public"]["Enums"]["order_type"]
           payment_status?: Database["public"]["Enums"]["order_payment_status"]
+          pickup_number?: number | null
           restaurant_id: string
           special_instructions?: string | null
           status?: Database["public"]["Enums"]["order_status"]
-          table_id: string
+          table_id: string | null
           table_session_id?: string | null
           updated_at?: string
         }
@@ -394,11 +398,13 @@ export type Database = {
           created_at?: string
           customer_name?: string | null
           id?: string
+          order_type?: Database["public"]["Enums"]["order_type"]
           payment_status?: Database["public"]["Enums"]["order_payment_status"]
+          pickup_number?: number | null
           restaurant_id?: string
           special_instructions?: string | null
           status?: Database["public"]["Enums"]["order_status"]
-          table_id?: string
+          table_id?: string | null
           table_session_id?: string | null
           updated_at?: string
         }
@@ -720,6 +726,7 @@ export type Database = {
     Enums: {
       bill_status: "OPEN" | "PAID" | "VOID"
       order_payment_status: "UNPAID" | "PAID" | "REFUNDED"
+      order_type: "DINE_IN" | "TAKEAWAY"
       order_status:
         | "PENDING"
         | "ACCEPTED"

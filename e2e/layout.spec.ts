@@ -82,7 +82,7 @@ async function ensureSuperAdmin() {
     const { data, error: created } = await auth.createUser({ email: 'super_admin@demo.local', password: ADMIN_PASSWORD, email_confirm: true })
     if (created && created.code !== 'email_exists') throw created
     if (data.user) {
-        const { error } = await database().from('profiles').upsert({ id: data.user.id, role: 'super_admin', full_name: 'Demo Admin' })
+        const { error } = await database().from('profiles').upsert({ id: data.user.id, email: 'super_admin@demo.local', role: 'super_admin', full_name: 'Demo Admin' })
         if (error) throw error
     }
 }

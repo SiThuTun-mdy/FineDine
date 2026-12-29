@@ -1,5 +1,8 @@
 "use client";
 
+import ErrorState, { StaleNotice } from "@/components/states/ErrorState"
+import { DashboardSkeleton } from "@/components/states/Skeletons"
+import { useLoad } from "@/hooks/useLoad"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRealtimeWithPolling } from "@/hooks/useRealtimeWithPolling";
@@ -86,7 +89,6 @@ export default function KitchenDashboard() {
   const say = useServerMessage();
   const format = useFormat()
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [rejectingOrderId, setRejectingOrderId] = useState<string | null>(null);
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
@@ -95,17 +97,18 @@ export default function KitchenDashboard() {
   const fetchOrders = async () => {
     // Get current user's restaurant_id
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) throw new Error("Not signed in");
 
     const { data: profile } = await supabase
       .from("profiles")
       .select("restaurant_id")
       .eq("id", user.id)
-      .single();
+      .single()
+      .throwOnError();
 
-    if (!profile?.restaurant_id) return;
+    if (!profile?.restaurant_id) throw new Error("No restaurant");
 
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("orders")
       .select(
         `
@@ -124,26 +127,18 @@ export default function KitchenDashboard() {
       )
       .eq("restaurant_id", profile.restaurant_id)
       .in("status", ["PENDING", "ACCEPTED", "PREPARING"])
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .throwOnError();
 
-    if (error) {
-      setErrorMessage(error.message);
-    } else if (data) {
-      setOrders(data as unknown as Order[]);
-      setErrorMessage(null);
-    }
-    setLoading(false);
+    setOrders(data as unknown as Order[]);
   };
 
-  useEffect(() => {
-    fetchOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { status, stale, reload, retry } = useLoad(fetchOrders);
 
   useRealtimeWithPolling({
     channelName: "kitchen-orders",
     table: "orders",
-    onChange: fetchOrders,
+    onChange: reload,
   });
 
   const updateOrderStatus = async (orderId: string, newStatus: string) => {
@@ -162,20 +157,16 @@ export default function KitchenDashboard() {
     }
 
     setErrorMessage(null);
-    await fetchOrders();
+    await reload();
     setUpdatingOrderId(null);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === "loading") return <DashboardSkeleton />;
+  if (status === "error") return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -219,7 +210,7 @@ export default function KitchenDashboard() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {orders.map((order) => {
               const config = statusConfig[order.status] || statusConfig.PENDING;
               return (
@@ -264,16 +255,16 @@ export default function KitchenDashboard() {
                       {order.order_items.map((item) => (
                         <div
                           key={item.id}
-                          className="flex justify-between items-start text-sm"
+                          className="text-sm"
                         >
-                          <span className="text-gray-700">
+                          <span className="block break-words text-gray-700">
                             <span className="text-brand-orange font-medium">
                               {format.number(item.quantity)}x
                             </span>{" "}
                             {localizedText(item.menu_item, format.locale).name}
                           </span>
                           {item.special_instructions && (
-                            <span className="text-brand-orange/80 text-xs ml-2 italic">
+                            <span className="mt-0.5 block break-words text-sm italic text-brand-orange">
                               {item.special_instructions}
                             </span>
                           )}
@@ -291,10 +282,10 @@ export default function KitchenDashboard() {
                     )}
 
                     {/* Action buttons */}
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {nextStatus[order.status] && (
                         <Button
-                          className="flex-1 min-w-0 bg-brand-orange hover:bg-orange-600 text-white font-semibold py-5 rounded-xl transition-colors"
+                          className="flex-1 min-h-12 bg-brand-orange hover:bg-orange-600 text-white font-semibold py-2 rounded-xl transition-colors"
                           onClick={() =>
                             updateOrderStatus(
                               order.id,
@@ -309,7 +300,7 @@ export default function KitchenDashboard() {
                           ) : (
                             <CheckCircle className="h-4 w-4 mr-1.5 shrink-0" />
                           )}
-                          <span className="truncate">
+                          <span>
                             {tr(nextStatusLabel[order.status])}
                           </span>
                         </Button>
@@ -319,13 +310,13 @@ export default function KitchenDashboard() {
                         order.status !== "CANCELLED" && (
                           <Button
                             variant="outline"
-                            className="flex-1 min-w-0 py-5 rounded-xl border-red-200 text-red-600 hover:bg-red-100 hover:text-red-800 transition-colors"
+                            className="flex-1 min-h-12 py-2 rounded-xl border-red-200 text-red-600 hover:bg-red-100 hover:text-red-800 transition-colors"
                             onClick={() => setRejectingOrderId(order.id)}
                             disabled={updatingOrderId === order.id}
                             aria-label={tr('rejectOrderLabel')}
                           >
                             <X className="h-4 w-4 mr-1.5 shrink-0" />
-                            <span className="truncate">{tr('reject')}</span>
+                            <span>{tr('reject')}</span>
                           </Button>
                         )}
                     </div>

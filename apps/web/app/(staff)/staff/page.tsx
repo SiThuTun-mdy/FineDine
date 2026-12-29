@@ -1,5 +1,8 @@
 'use client';
 
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { DashboardSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -90,7 +93,6 @@ export default function StaffDashboard() {
   const format = useFormat()
   const [tables, setTables] = useState<Table[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [qrModal, setQrModal] = useState<{ tableNumber: number; dataUrl: string } | null>(null);
   const supabase = createClient();
@@ -98,22 +100,24 @@ export default function StaffDashboard() {
   const fetchData = async () => {
     // Get current user's restaurant_id
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) throw new Error('Not signed in');
 
     const { data: profile } = await supabase
       .from('profiles')
       .select('restaurant_id')
       .eq('id', user.id)
-      .single();
+      .single()
+      .throwOnError();
 
-    if (!profile?.restaurant_id) return;
+    if (!profile?.restaurant_id) throw new Error('No restaurant');
 
     const [tablesResult, ordersResult] = await Promise.all([
       supabase
         .from('tables')
         .select('*')
         .eq('restaurant_id', profile.restaurant_id)
-        .order('table_number', { ascending: true }),
+        .order('table_number', { ascending: true })
+        .throwOnError(),
       supabase
         .from('orders')
         .select(`
@@ -125,35 +129,26 @@ export default function StaffDashboard() {
           table:tables(table_number)
         `)
         .eq('restaurant_id', profile.restaurant_id)
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false })
+        .throwOnError(),
     ]);
 
-    if (tablesResult.data) {
-      setTables(tablesResult.data);
-    }
-
-    if (ordersResult.data) {
-      setOrders(ordersResult.data as unknown as Order[]);
-    }
-
-    setLoading(false);
+    setTables(tablesResult.data ?? []);
+    setOrders((ordersResult.data ?? []) as unknown as Order[]);
   };
 
-  useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { status, stale, reload, retry } = useLoad(fetchData);
 
   useRealtimeWithPolling({
     channelName: 'staff-tables',
     table: 'tables',
-    onChange: fetchData,
+    onChange: reload,
   });
 
   useRealtimeWithPolling({
     channelName: 'staff-orders',
     table: 'orders',
-    onChange: fetchData,
+    onChange: reload,
   });
 
   const updateTableStatus = async (tableId: string, newStatus: string) => {
@@ -181,7 +176,7 @@ export default function StaffDashboard() {
     }
 
     setErrorMessage(null);
-    fetchData();
+    reload();
   };
 
   const showQr = async (tableId: string, tableNumber: number) => {
@@ -196,13 +191,8 @@ export default function StaffDashboard() {
     setQrModal({ tableNumber, dataUrl: data.dataUrl });
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === 'loading') return <DashboardSkeleton />;
+  if (status === 'error') return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
 
   const activeOrders = orders.filter(
     (o) => o.status !== 'COMPLETED' && o.status !== 'CANCELLED'
@@ -216,7 +206,8 @@ export default function StaffDashboard() {
   const occupiedCount = tables.filter((t) => t.status === 'OCCUPIED').length;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">

@@ -1,5 +1,8 @@
 'use client';
 
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { DashboardSkeleton, RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,7 +67,6 @@ export default function ManagerDashboard() {
     totalRevenue: 0,
     averageOrderValue: 0,
   });
-  const [loading, setLoading] = useState(true);
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -88,21 +90,21 @@ export default function ManagerDashboard() {
     setDetailLoading(false);
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
+  const fetchData = async () => {
       const {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) return;
+      if (!user) throw new Error('Not signed in');
 
       const { data: profile } = await supabase
         .from('profiles')
         .select('restaurant_id')
         .eq('id', user.id)
-        .single();
+        .single()
+        .throwOnError();
 
-      if (!profile?.restaurant_id) return;
+      if (!profile?.restaurant_id) throw new Error('No restaurant');
 
       setRestaurantId(profile.restaurant_id);
 
@@ -122,7 +124,8 @@ export default function ManagerDashboard() {
         `)
         .eq('restaurant_id', profile.restaurant_id)
         .gte('created_at', today.toISOString())
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .throwOnError();
 
       if (ordersData) {
         const orders = ordersData as unknown as Order[];
@@ -155,12 +158,11 @@ export default function ManagerDashboard() {
             completed.length > 0 ? totalRevenue / completed.length : 0,
         });
       }
+  };
 
-      setLoading(false);
-    };
+  const { status, stale, reload, retry } = useLoad(fetchData);
 
-    fetchData();
-
+  useEffect(() => {
     // Subscribe to real-time updates
     const channel = supabase
       .channel('manager-updates')
@@ -171,25 +173,21 @@ export default function ManagerDashboard() {
           schema: 'public',
           table: 'orders',
         },
-        () => fetchData()
+        () => reload()
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase]);
+  }, [supabase, reload]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === 'loading') return <DashboardSkeleton />;
+  if (status === 'error') return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -207,7 +205,7 @@ export default function ManagerDashboard() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 sm:gap-6 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-6 mb-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">{tr('totalOrders')}</CardTitle>
@@ -373,7 +371,7 @@ export default function ManagerDashboard() {
           <DialogContent>
             {detailLoading && (
               <div className="py-8 flex items-center justify-center">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-brand-blue" />
+                <RowsSkeleton className="w-full" />
               </div>
             )}
 

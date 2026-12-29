@@ -39,7 +39,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       // A sheet from the bottom on phones, a centred box from the sm breakpoint up
       className={cn(
-        "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] w-full flex-col gap-3 rounded-t-2xl border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg",
+        "fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-2xl border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-card-foreground shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg",
         className
       )}
       {...props}

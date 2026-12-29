@@ -148,6 +148,19 @@ After successful payment, your session is closed, and the table becomes availabl
 
 ---
 
+### 2.7 Take Away
+
+1. Scan the QR code and choose **Take away**.
+2. Add items, optionally your name, and place the order.
+3. Show your pick-up number at the counter and pay. The kitchen starts only after payment.
+4. Keep the page open: it says when the food is ready to collect.
+
+**Staff:** the cashier takes payment or cancels under **Take away**, presses **Handed over** when the
+guest collects, and refunds any order the kitchen rejected after payment. The kitchen sees paid
+take-away orders as **Take away #number**.
+
+---
+
 ## 3. Kitchen Staff Guide
 
 ### 3.1 Accessing the Kitchen Dashboard

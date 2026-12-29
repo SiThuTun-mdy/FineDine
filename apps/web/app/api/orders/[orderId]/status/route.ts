@@ -3,7 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { updateOrderStatusSchema } from '@restaurant-qr/shared'
 import { updateOrderStatus } from '@/lib/services/orderStatusService'
 
-const ALLOWED_ROLES = ['kitchen_staff', 'manager', 'restaurant_owner', 'super_admin']
+// A cashier may only hand over or cancel take-away orders; update_order_status() enforces that
+const ALLOWED_ROLES = ['kitchen_staff', 'manager', 'restaurant_owner', 'super_admin', 'cashier']
 
 export async function POST(
     request: Request,

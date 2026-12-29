@@ -11,6 +11,13 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
   saved, and a restaurant's current data can be downloaded, edited and uploaded again.
 - A blank template and a Burmese tea shop example.
 - A restaurant created by upload stays offline until its owner accepts the invitation.
+- Take-away orders. Guests choose dine in or take away after scanning, get a pick-up number and pay
+  at the counter; only then does the kitchen see the order.
+
+### Security
+
+- Signed-in accounts can no longer write orders, order items or payments directly; only the database
+  functions can.
 
 ### Fixed
 

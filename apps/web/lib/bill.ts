@@ -25,13 +25,9 @@ export function chargeableOrders<T extends { status: string }>(orders: T[]): T[]
     return orders.filter((order) => order.status !== 'CANCELLED')
 }
 
-/** Mirrors the amounts process_payment() calculates; the database has the final say. */
-export function calculateBill(orders: BillOrder[], taxRate: number, discount = 0): BillSummary {
-    const subtotal = roundToCents(
-        chargeableOrders(orders)
-            .flatMap((order) => order.order_items)
-            .reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
-    )
+/** What these items cost, whatever has happened to their order. */
+export function priceItems(items: BillItem[], taxRate: number, discount = 0): BillSummary {
+    const subtotal = roundToCents(items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0))
     const tax = roundToCents(subtotal * taxRate)
     const appliedDiscount = roundToCents(Math.min(Math.max(discount, 0), subtotal))
 
@@ -41,6 +37,12 @@ export function calculateBill(orders: BillOrder[], taxRate: number, discount = 0
         discount: appliedDiscount,
         total: roundToCents(subtotal + tax - appliedDiscount),
     }
+}
+
+/** Mirrors the amounts process_payment() calculates; the database has the final say. */
+export function calculateBill(orders: BillOrder[], taxRate: number, discount = 0): BillSummary {
+    const items = chargeableOrders(orders).flatMap((order) => order.order_items)
+    return priceItems(items, taxRate, discount)
 }
 
 export function countUnservedOrders(orders: { status: string }[]): number {

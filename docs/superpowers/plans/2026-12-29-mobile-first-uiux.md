@@ -102,33 +102,41 @@ today, move the error states of S2–S4 ahead of everything else.
 | Smallest phone | 360 px standard, safeguard 320 px |
 | Order of work | Guest screens first |
 | Kitchen device | Tablet |
-| Collapse the cart into one line? | **Still open**, see below |
+| Collapse the cart into one line? | Yes, with a cart icon instead of an arrow, and a way back to the menu |
 
-## Open question: the cart
+## The cart (agreed)
 
-Today the bottom of the menu always holds the item count, the total and the Place order button
-(130 px). The proposal keeps only **one line** (about 52 px). Tapping it slides up the order, where
-quantities are changed and the order is placed.
+The bottom of the menu shows **one line** (about 52 px) instead of today's 130 px bar. Tapping it slides
+up the order, where quantities are changed and the order is placed.
 
 ```
-Today                        Proposed: closed                 Proposed: after tapping the line
-+------------------------+   +------------------------------+   +------------------------------+
-|  menu                  |   |  menu                        |   |  menu (dimmed)               |
-|                        |   |                              |   +------------------------------+
-+------------------------+   |                              |   | Your order                 X |
-| (cart) 3 items 36.50 Ks|   |                              |   | Garlic Bread      -  1  +    |
-| [     Place order     ]|   | [3 items · 36.50 Ks  View ▲] |   | Grilled Salmon    -  1  +    |
-+------------------------+   +------------------------------+   | Total              36.50 Ks  |
-                                                                | [        Place order       ] |
-                                                                +------------------------------+
+Menu, order closed               Order opened                     After "Back to menu"
++------------------------------+ +------------------------------+ +------------------------------+
+|  menu                        | |  menu (dimmed)               | |  menu, same scroll position  |
+|                              | +------------------------------+ |                              |
+|                              | | Your order                 X | |                              |
+|                              | | Garlic Bread      -  1  +    | |                              |
+|                              | | Grilled Salmon    -  1  +    | |                              |
+|                              | | Total              36.50 Ks  | |                              |
+|[3 items · 36.50 Ks  [cart]   | | [        Place order       ] | |[3 items · 36.50 Ks  [cart]   |
+|                  View order] | | [      <- Back to menu     ] | |                  View order] |
++------------------------------+ +------------------------------+ +------------------------------+
 ```
 
-Mock-up screenshots at 360 px (a temporary change used only for the pictures; the app is unchanged):
+Behaviour:
+
+- The bar uses the cart icon already in the app (`ShoppingCart` from `lucide-react`).
+- Ways back to the menu: **Back to menu**, the X, tapping the dimmed menu, and the phone's Back button
+  (the sheet adds a history entry, so Back closes it instead of leaving the menu).
+- Going back keeps the cart, any notes and the scroll position.
+- With many dishes the list scrolls while the total and both buttons stay pinned.
+- Removing the last dish closes the sheet.
+
+Mock-up screenshots at 360 px (a temporary change used only for the pictures; the app is unchanged, and the phone Back button behaviour is not in the mock-up):
 
 | Today | Proposed, closed | Proposed, open |
 |-------|------------------|----------------|
 | ![Current cart bar](../specs/images/cart-before-360-en.png) | ![One-line cart bar](../specs/images/cart-after-closed-360-en.png) | ![Order sheet](../specs/images/cart-after-open-360-en.png) |
 | ![Current cart bar, Burmese](../specs/images/cart-before-360-my.png) | ![One-line cart bar, Burmese](../specs/images/cart-after-closed-360-my.png) | ![Order sheet, Burmese](../specs/images/cart-after-open-360-my.png) |
 
-The trade-off: more of the menu stays visible, but placing an order takes one more tap. In the real
-build the order list scrolls while the total and Place order stay pinned.
+The trade-off: more of the menu stays visible, but placing an order takes one more tap.

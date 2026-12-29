@@ -27,6 +27,7 @@ import {
 import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
+import SoldOutCard from '@/components/menu/SoldOutCard';
 import { useFormat } from '@/lib/useFormat'
 import { useOrderPlace } from '@/lib/useOrderPlace'
 import { countsAsSale, isActiveOrder } from '@/lib/orderKind'
@@ -277,6 +278,8 @@ export default function ManagerDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {restaurantId && <SoldOutCard restaurantId={restaurantId} />}
 
         {restaurantId && <TodaysSpecialsCard restaurantId={restaurantId} />}
 

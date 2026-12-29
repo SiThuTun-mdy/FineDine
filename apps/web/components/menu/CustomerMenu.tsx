@@ -47,6 +47,41 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
   const [customerName, setCustomerName] = useState('');
   const supabase = useRef(createClient()).current;
 
+  // Also run on its own after a refused order, to show what has sold out since the menu opened
+  const loadDishes = async () => {
+    const { data: categoriesData } = await supabase
+      .from('categories')
+      .select(`
+        id,
+        name,
+        translations,
+        sort_order,
+        items:menu_items(
+          id,
+          name,
+          translations,
+          description,
+          price,
+          image_url,
+          is_available,
+          is_sold_out,
+          special_date
+        )
+      `)
+      .eq('restaurant_id', restaurantId)
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true })
+      .throwOnError();
+
+    if (categoriesData) {
+      const filteredCategories = categoriesData.map((cat) => ({
+        ...cat,
+        items: cat.items.filter((item: MenuItem) => item.is_available),
+      }));
+      setCategories(filteredCategories as unknown as Category[]);
+    }
+  };
+
   const { status, stale, reload, retry } = useLoad(async () => {
       // Only a missing restaurant may read as "not found": a failed request throws
       const { data: restaurantData } = await supabase
@@ -60,36 +95,7 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
       if (restaurantData) {
         setRestaurant(restaurantData);
 
-        const { data: categoriesData } = await supabase
-          .from('categories')
-          .select(`
-            id,
-            name,
-            translations,
-            sort_order,
-            items:menu_items(
-              id,
-              name,
-              translations,
-              description,
-              price,
-              image_url,
-              is_available,
-              special_date
-            )
-          `)
-          .eq('restaurant_id', restaurantId)
-          .eq('is_active', true)
-          .order('sort_order', { ascending: true })
-          .throwOnError();
-
-        if (categoriesData) {
-          const filteredCategories = categoriesData.map((cat) => ({
-            ...cat,
-            items: cat.items.filter((item: MenuItem) => item.is_available),
-          }));
-          setCategories(filteredCategories as unknown as Category[]);
-        }
+        await loadDishes();
 
         // Look up the table to get tableId — needed to render OrderTracker
         // on subsequent visits
@@ -182,6 +188,22 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
     );
   };
 
+  const soldOutIds = new Set(
+    categories.flatMap((category) => category.items).filter((item) => item.is_sold_out).map((item) => item.id)
+  );
+
+  // A dish sold out after the guest added it: refresh the menu so the order marks the line.
+  // Returns false for any other refusal, or if the refresh failed.
+  const showSoldOut = async (message: string) => {
+    if (!message.startsWith('Menu item is sold out')) return false;
+    try {
+      await loadDishes();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const placeOrder = async () => {
     if (cart.length === 0) return;
 
@@ -201,8 +223,10 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
         p_items: items,
       });
       if (error) {
-        // Database messages are English only
-        setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
+        if (!(await showSoldOut(error.message))) {
+          // Database messages are English only
+          setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
+        }
         setSubmitting(false);
       } else {
         // As for dine-in: replace the open cart's history entry and stay busy until gone
@@ -235,8 +259,10 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
     });
 
     if (error) {
-      // Database messages are English only
-      setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
+      if (!(await showSoldOut(error.message))) {
+        // Database messages are English only
+        setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
+      }
     } else {
       // Replaces the history entry the open cart added, so Back returns to the menu. The button
       // stays busy until this page is gone, so the order cannot be sent twice.
@@ -358,6 +384,7 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
 
       <CartBar
         cart={cart}
+        soldOutIds={soldOutIds}
         total={getCartTotal()}
         submitting={submitting}
         errorMessage={errorMessage}

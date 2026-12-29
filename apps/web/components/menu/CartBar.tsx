@@ -14,6 +14,8 @@ import type { CartItem } from './types'
 
 interface Props {
     cart: CartItem[]
+    /** Dishes that sold out, including after they were added */
+    soldOutIds: Set<string>
     total: number
     submitting: boolean
     errorMessage: string | null
@@ -26,11 +28,12 @@ interface Props {
 }
 
 /** One line at the bottom of the menu; tapping it opens the order. */
-export default function CartBar({ cart, total, submitting, errorMessage, onQuantity, onRemark, onPlaceOrder, customerName, onCustomerName }: Props) {
+export default function CartBar({ cart, soldOutIds, total, submitting, errorMessage, onQuantity, onRemark, onPlaceOrder, customerName, onCustomerName }: Props) {
     const t = useTranslations('menu')
     const format = useFormat()
     const [open, setOpen] = useState(false)
     const count = cart.reduce((sum, item) => sum + item.quantity, 0)
+    const blocked = cart.some((line) => soldOutIds.has(line.menuItem.id))
 
     // The phone's Back button closes the order instead of leaving the menu
     useEffect(() => {
@@ -84,21 +87,31 @@ export default function CartBar({ cart, total, submitting, errorMessage, onQuant
                     <ul className="min-h-28 flex-1 divide-y overflow-y-auto">
                         {cart.map((line) => {
                             const name = localizedText(line.menuItem, format.locale).name
+                            const soldOut = soldOutIds.has(line.menuItem.id)
                             return (
                                 <li key={line.menuItem.id} className="space-y-2 py-2">
                                     <div className="flex items-center gap-2">
                                         <div className="min-w-0 flex-1">
                                             <p className="break-words text-sm">{name}</p>
                                             <p className="text-sm font-bold">{format.money(line.menuItem.price * line.quantity)}</p>
+                                            {soldOut && <p className="text-sm font-semibold text-red-700">{t('soldOut')}</p>}
                                         </div>
-                                        <QuantityStepper name={name} quantity={line.quantity} onChange={(d) => change(line.menuItem.id, d)} />
+                                        {soldOut ? (
+                                            <Button variant="outline" aria-label={t('removeItem', { name })} onClick={() => change(line.menuItem.id, -line.quantity)}>
+                                                {t('remove')}
+                                            </Button>
+                                        ) : (
+                                            <QuantityStepper name={name} quantity={line.quantity} onChange={(d) => change(line.menuItem.id, d)} />
+                                        )}
                                     </div>
-                                    <Input
-                                        placeholder={t('instructionsPlaceholder')}
-                                        value={line.special_instructions}
-                                        onChange={(e) => onRemark(line.menuItem.id, e.target.value)}
-                                        aria-label={t('instructionsLabel', { name })}
-                                    />
+                                    {!soldOut && (
+                                        <Input
+                                            placeholder={t('instructionsPlaceholder')}
+                                            value={line.special_instructions}
+                                            onChange={(e) => onRemark(line.menuItem.id, e.target.value)}
+                                            aria-label={t('instructionsLabel', { name })}
+                                        />
+                                    )}
                                 </li>
                             )
                         })}
@@ -117,12 +130,17 @@ export default function CartBar({ cart, total, submitting, errorMessage, onQuant
                             aria-label={t('namePlaceholder')}
                         />
                     )}
-                    {errorMessage && (
+                    {blocked && (
+                        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+                            {t('soldOutInCart')}
+                        </p>
+                    )}
+                    {errorMessage && !blocked && (
                         <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-600">
                             {errorMessage}
                         </p>
                     )}
-                    <Button size="lg" className="w-full bg-brand-orange hover:bg-brand-orange/90" onClick={onPlaceOrder} disabled={submitting}>
+                    <Button size="lg" className="w-full bg-brand-orange hover:bg-brand-orange/90" onClick={onPlaceOrder} disabled={submitting || blocked}>
                         {submitting && <Spinner className="mr-2" />}
                         {submitting ? t('placing') : t('placeOrder')}
                     </Button>

@@ -28,7 +28,7 @@ export default function LanguageSwitcher({ className }: { className?: string }) 
             lang={next}
             aria-label={`${t('label')}: ${next === 'my' ? 'မြန်မာ' : 'English'}`}
             className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-brand-orange',
+                'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-700 hover:border-brand-orange',
                 className
             )}
         >

@@ -1,5 +1,6 @@
 'use client'
 
+import { RowsSkeleton } from '@/components/states/Skeletons'
 import { useEffect, useState } from 'react'
 import { Flame } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -85,7 +86,7 @@ export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCar
                                     {tr('topDishesFailed')}
                                 </p>
                             ) : !topDishes ? (
-                                <p className="py-4 text-sm text-gray-500">{tr('loading')}</p>
+                                <RowsSkeleton className="py-4" />
                             ) : topDishes[period.value].length === 0 ? (
                                 <p className="py-4 text-sm text-gray-500">{tr(period.empty)}</p>
                             ) : (
@@ -95,7 +96,7 @@ export default function TopDishesCard({ restaurantId, refreshKey }: TopDishesCar
                                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-orange/10 text-sm font-bold text-brand-orange">
                                                 {format.number(index + 1)}
                                             </span>
-                                            <span className="flex-1 font-medium">{localizedText(dish, format.locale).name}</span>
+                                            <span className="min-w-0 flex-1 break-words font-medium">{localizedText(dish, format.locale).name}</span>
                                             <span className="text-sm text-gray-500">{tr('ordered', { count: format.number(dish.quantity) })}</span>
                                         </li>
                                     ))}

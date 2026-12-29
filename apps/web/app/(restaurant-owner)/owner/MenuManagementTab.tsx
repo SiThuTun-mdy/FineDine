@@ -1,5 +1,9 @@
 'use client'
 
+import ErrorState from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
+import { fetchData as getData } from '@/lib/fetchData'
 import { useEffect, useState } from 'react'
 import type { Category, MenuItem, MenuItemDetailsInput } from '@restaurant-qr/shared'
 import { Card, CardContent } from '@/components/ui/card'
@@ -44,29 +48,16 @@ export default function MenuManagementTab({ restaurantId }: Props) {
     const [editingItemId, setEditingItemId] = useState<string | null>(null)
 
     const fetchMenu = async () => {
-        const [catRes, itemRes] = await Promise.all([
-            fetch(`/api/categories?restaurant_id=${restaurantId}`),
-            fetch(`/api/menu-items?restaurant_id=${restaurantId}`),
+        const [categoryData, itemData] = await Promise.all([
+            getData<Category[]>(`/api/categories?restaurant_id=${restaurantId}`),
+            getData<MenuItem[]>(`/api/menu-items?restaurant_id=${restaurantId}`),
         ])
 
-        if (catRes.ok) {
-            const { data } = await catRes.json()
-            const categoriesWithOrder = (data ?? []).map((cat: Category, index: number) => ({
-                ...cat,
-                sort_order: cat.sort_order ?? index
-            }))
-            setCategories(categoriesWithOrder)
-        }
-
-        if (itemRes.ok) {
-            const { data } = await itemRes.json()
-            setItems(data ?? [])
-        }
+        setCategories((categoryData ?? []).map((cat, index) => ({ ...cat, sort_order: cat.sort_order ?? index })))
+        setItems(itemData ?? [])
     }
 
-    useEffect(() => {
-        fetchMenu()
-    }, [restaurantId])
+    const { status, reload, retry } = useLoad(fetchMenu, [restaurantId])
 
     const parseError = async (res: Response): Promise<string> => {
         try {
@@ -107,14 +98,14 @@ export default function MenuManagementTab({ restaurantId }: Props) {
 
         if (!res.ok) return parseError(res)
 
-        await fetchMenu()
+        await reload()
         return null
     }
 
     /** The Burmese name, or a note that it is still missing, so staff can check the menu. */
     const burmeseStatus = (translations?: Translations) =>
         translations?.my?.name ? (
-            <span lang="my" className="text-xs text-gray-500 truncate">{translations.my.name}</span>
+            <span lang="my" className="break-words text-xs text-gray-500">{translations.my.name}</span>
         ) : (
             <span className="text-xs text-amber-600 shrink-0">{tr('noBurmeseName')}</span>
         )
@@ -175,7 +166,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
 
         setNewCategoryName('')
         setCategoryError(null)
-        await fetchMenu()
+        await reload()
         setAddingCategory(false)
         showCategorySuccess(tr('categoryAdded'))
     }
@@ -205,7 +196,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         }
 
         setCategoryError(null)
-        await fetchMenu()
+        await reload()
         setDeletingCategoryId(null)
         setCategoryToDelete(null)
         showCategorySuccess(tr('categoryDeleted'))
@@ -260,7 +251,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         setNewItemPrice('')
         setNewItemCategoryId('')
         setItemError(null)
-        await fetchMenu()
+        await reload()
         setAddingItem(false)
         showItemSuccess(tr('itemAdded'))
     }
@@ -279,7 +270,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         }
 
         setItemError(null)
-        fetchMenu()
+        reload()
         showItemSuccess(tr(item.is_available ? 'markedUnavailable' : 'markedAvailable'))
     }
 
@@ -299,7 +290,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
         }
 
         setItemError(null)
-        await fetchMenu()
+        await reload()
         setDeletingItemId(null)
         showItemSuccess(tr('itemDeleted'))
     }
@@ -344,9 +335,12 @@ export default function MenuManagementTab({ restaurantId }: Props) {
 
         setItemError(null)
         setUploadingItemId(null)
-        fetchMenu()
+        reload()
         showItemSuccess(tr('imageUploaded'))
     }
+
+    if (status === 'loading') return <RowsSkeleton rows={5} />
+    if (status === 'error') return <ErrorState onRetry={retry} />
 
     return (
         <div className="space-y-6">
@@ -357,7 +351,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                     <div className="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-11/12 mx-4">
                         <button
                             onClick={() => setDeleteModalOpen(false)}
-                            className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors"
+                            className="absolute flex h-11 w-11 items-center justify-center right-2 top-2 text-gray-400 hover:text-gray-600 transition-colors"
                         >
                             <X className="h-5 w-5" />
                         </button>
@@ -442,7 +436,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 key={cat.id}
                                 className="flex items-center justify-between p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
                             >
-                                <div className="flex items-center gap-3">
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-3">
                                     <div className="h-2 w-2 rounded-full bg-brand-orange" />
                                     <span className="text-sm font-medium text-gray-700">{cat.name}</span>
                                     {burmeseStatus(cat.translations)}
@@ -451,14 +445,14 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                 <button
                                     onClick={() => setEditingCategoryId(cat.id)}
                                     aria-label={tr('editCategoryLabel', { name: cat.name })}
-                                    className="text-gray-400 hover:text-brand-blue transition-all p-1 rounded-lg hover:bg-brand-blue/5"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-brand-blue transition-all rounded-lg hover:bg-brand-blue/5"
                                 >
                                     <Pencil className="h-4 w-4" />
                                 </button>
                                 <button
                                     onClick={() => openDeleteModal(cat)}
                                     disabled={deletingCategoryId === cat.id}
-                                    className="text-gray-400 hover:text-red-500 transition-all p-1 rounded-lg hover:bg-red-50"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-red-500 transition-all rounded-lg hover:bg-red-50"
                                 >
                                     {deletingCategoryId === cat.id ? (
                                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -571,7 +565,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                             ) : (
                             <div
                                 key={item.id}
-                                className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                                className="flex flex-wrap items-center gap-3 p-3 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
                             >
                                 {item.image_url ? (
                                     <Image
@@ -586,15 +580,15 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                         <UtensilsCrossed className="h-4 w-4 text-gray-400" />
                                     </div>
                                 )}
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <span className="font-medium text-gray-900 truncate">{item.name}</span>
+                                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                                    <span className="break-words font-medium text-gray-900">{item.name}</span>
                                     {burmeseStatus(item.translations)}
                                     <span className="text-sm font-semibold text-brand-blue shrink-0">{format.money(item.price)}</span>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0">
+                                <div className="ml-auto flex shrink-0 items-center gap-1">
                                     <button
                                         onClick={() => handleToggleAvailability(item)}
-                                        className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-all ${
+                                        className={`min-h-11 text-xs font-medium px-3 py-1.5 rounded-lg transition-all ${
                                             item.is_available
                                                 ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
                                                 : 'bg-red-100 text-red-700 hover:bg-red-200'
@@ -605,7 +599,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     <button
                                         onClick={() => setEditingItemId(item.id)}
                                         aria-label={tr('editItemLabel', { name: item.name })}
-                                        className="text-gray-400 hover:text-brand-blue transition-colors p-1.5 rounded-lg hover:bg-brand-blue/5"
+                                        className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-brand-blue transition-colors rounded-lg hover:bg-brand-blue/5"
                                     >
                                         <Pencil className="h-4 w-4" />
                                     </button>
@@ -617,7 +611,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                             onChange={(e) => e.target.files?.[0] && uploadItemImage(item.id, e.target.files[0])}
                                             disabled={uploadingItemId === item.id}
                                         />
-                                        <span className={`text-gray-400 hover:text-brand-orange transition-colors p-1.5 rounded-lg hover:bg-brand-orange/5 cursor-pointer ${uploadingItemId === item.id ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                                        <span className={`flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-brand-orange transition-colors rounded-lg hover:bg-brand-orange/5 cursor-pointer ${uploadingItemId === item.id ? 'opacity-50 cursor-not-allowed' : ''}`}>
                                             {uploadingItemId === item.id ? (
                                                 <Loader2 className="h-4 w-4 animate-spin" />
                                             ) : (
@@ -628,7 +622,7 @@ export default function MenuManagementTab({ restaurantId }: Props) {
                                     <button
                                         onClick={() => handleDeleteItem(item.id)}
                                         disabled={deletingItemId === item.id}
-                                        className="text-gray-400 hover:text-red-500 transition-colors p-1.5 rounded-lg hover:bg-red-50"
+                                        className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
                                     >
                                         {deletingItemId === item.id ? (
                                             <Loader2 className="h-4 w-4 animate-spin" />

@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
     testDir: './e2e',
     fullyParallel: false,
+    // The specs reset and reuse one local database, so they must not run side by side
+    workers: 1,
     retries: 0,
     webServer: {
         command: 'npm run dev --workspace=apps/web',

@@ -16,7 +16,7 @@ export default function OrderTypeChoice({ restaurantId, restaurantName, onDineIn
   const t = useTranslations('takeaway')
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className="min-h-dvh bg-gray-50 p-4">
       <div className="flex justify-end">
         <LanguageSwitcher />
       </div>

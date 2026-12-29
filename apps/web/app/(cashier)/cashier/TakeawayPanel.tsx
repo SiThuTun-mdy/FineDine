@@ -1,12 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { localizedText, type Translations } from '@restaurant-qr/shared'
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useLoad } from '@/hooks/useLoad'
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling'
 import { priceItems } from '@/lib/bill'
 import { createClient } from '@/lib/supabase/client'
@@ -46,11 +49,11 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const { status, stale, reload, retry } = useLoad(async () => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
-    const { data: profile } = await supabase.from('profiles').select('restaurant_id').eq('id', user.id).single()
+    const { data: profile } = await supabase.from('profiles').select('restaurant_id').eq('id', user.id).single().throwOnError()
     if (!profile?.restaurant_id) return
 
     const since = new Date(Date.now() - UNPAID_WINDOW_MS).toISOString()
@@ -68,26 +71,27 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
         `and(payment_status.eq.UNPAID,status.eq.PENDING,created_at.gte.${since}),and(payment_status.eq.PAID,status.neq.COMPLETED)`
       )
       .order('created_at', { ascending: true })
+      .throwOnError()
 
-    if (data) setOrders(data as unknown as TakeawayOrder[])
-  }, [])
+    setOrders(data as unknown as TakeawayOrder[])
+  })
 
-  useEffect(() => {
-    load()
-  }, [load])
-
-  useRealtimeWithPolling({ channelName: 'cashier-takeaway', table: 'orders', onChange: load })
+  useRealtimeWithPolling({ channelName: 'cashier-takeaway', table: 'orders', onChange: reload })
 
   const send = async (url: string, body: unknown) => {
     setBusy(true)
     setError(null)
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    if (!response.ok) setError((await response.json()).error?.message ?? t('failed'))
-    await load()
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      if (!response.ok) setError((await response.json()).error?.message ?? t('failed'))
+    } catch {
+      setError(t('failed'))
+    }
+    await reload()
     onPaymentsChanged()
     setBusy(false)
   }
@@ -96,12 +100,22 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
   const ready = orders.filter((o) => o.payment_status === 'PAID' && o.status === 'READY')
   const refundDue = orders.filter((o) => o.payment_status === 'PAID' && o.status === 'CANCELLED')
 
-  if (!toPay.length && !ready.length && !refundDue.length && !error) return null
+  // A failed or unfinished load must not look like "no take-away orders"
+  if (status !== 'ready') {
+    return (
+      <Card className="mb-6">
+        <CardContent className="p-4">
+          {status === 'error' ? <ErrorState onRetry={retry} /> : <RowsSkeleton rows={1} />}
+        </CardContent>
+      </Card>
+    )
+  }
+  if (!toPay.length && !ready.length && !refundDue.length && !error && !stale) return null
 
   const card = (order: TakeawayOrder, actions: React.ReactNode) => (
     <div key={order.id} data-pickup={order.pickup_number} className="p-4 border rounded-lg space-y-2">
       <div className="flex justify-between gap-2 flex-wrap">
-        <span className="font-medium">
+        <span className="min-w-0 break-words font-medium">
           #{format.number(order.pickup_number)}
           {order.customer_name && ` · ${order.customer_name}`}
           <span className="ml-2 text-sm text-gray-500">{format.time(order.created_at)}</span>
@@ -126,6 +140,7 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {stale && <StaleNotice onRetry={reload} />}
         {error && <p className="text-sm text-red-600" role="alert">{say(error)}</p>}
 
         {toPay.length > 0 && (

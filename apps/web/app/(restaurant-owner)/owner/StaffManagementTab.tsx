@@ -1,5 +1,9 @@
 'use client'
 
+import ErrorState from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
+import { fetchData as getData } from '@/lib/fetchData'
 import { useEffect, useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -77,34 +81,23 @@ export default function StaffManagementTab({ restaurantId }: Props) {
     const [approveModal, setApproveModal] = useState<PendingApprovalRow | null>(null)
 
     const fetchStaff = async () => {
-        const res = await fetch(`/api/staff?restaurant_id=${restaurantId}`)
-        if (res.ok) {
-            const { data } = await res.json()
-            setStaff(data ?? [])
-        }
+        setStaff((await getData<StaffRow[]>(`/api/staff?restaurant_id=${restaurantId}`)) ?? [])
     }
 
     const fetchPendingInvites = async () => {
-        const res = await fetch(`/api/staff/invites?restaurant_id=${restaurantId}`)
-        if (res.ok) {
-            const { data } = await res.json()
-            setPendingInvites(data ?? [])
-        }
+        setPendingInvites((await getData<InviteRow[]>(`/api/staff/invites?restaurant_id=${restaurantId}`)) ?? [])
     }
 
     const fetchPendingApprovals = async () => {
-        const res = await fetch(`/api/staff/pending?restaurant_id=${restaurantId}`)
-        if (res.ok) {
-            const { data } = await res.json()
-            setPendingApprovals(data ?? [])
-        }
+        setPendingApprovals((await getData<PendingApprovalRow[]>(`/api/staff/pending?restaurant_id=${restaurantId}`)) ?? [])
     }
 
-    useEffect(() => {
-        fetchStaff()
-        fetchPendingInvites()
-        fetchPendingApprovals()
-    }, [restaurantId])
+    const { status, reload, retry } = useLoad(
+        async () => {
+            await Promise.all([fetchStaff(), fetchPendingInvites(), fetchPendingApprovals()])
+        },
+        [restaurantId]
+    )
 
     // Subscribe to real-time invites changes so UI stays in sync
     useEffect(() => {
@@ -120,8 +113,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                     table: 'invites',
                 },
                 () => {
-                    fetchPendingApprovals()
-                    fetchPendingInvites()
+                    reload()
                 }
             )
             .subscribe()
@@ -199,7 +191,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
         setInviteEmail('')
         setInviteRole('waiter')
         setInviting(false)
-        fetchPendingInvites()
+        reload()
     }
 
     const handleCancelInvite = async (inviteId: string) => {
@@ -220,7 +212,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
 
         show_success(tr('inviteCancelled'))
         setCancellingId(null)
-        fetchPendingInvites()
+        reload()
     }
 
     const handleResendInvite = async (inviteId: string) => {
@@ -241,7 +233,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
 
         show_success(tr('inviteResent'))
         setResendingId(null)
-        fetchPendingInvites()
+        reload()
     }
 
     const handleDeleteStaff = async (staffMember: StaffRow) => {
@@ -264,7 +256,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
         show_success(tr('staffRemoved', { name: staffMember.full_name || staffMember.email }))
         setDeletingId(null)
         setStaffToDelete(null)
-        fetchStaff()
+        reload()
     }
 
     const handleApprove = async () => {
@@ -288,9 +280,11 @@ export default function StaffManagementTab({ restaurantId }: Props) {
         show_success(tr('staffApproved', { name: approveModal.full_name || approveModal.email }))
         setApprovingId(null)
         setApproveModal(null)
-        fetchPendingApprovals()
-        fetchStaff()
+        reload()
     }
+
+    if (status === 'loading') return <RowsSkeleton rows={4} />
+    if (status === 'error') return <ErrorState onRetry={retry} />
 
     return (
         <>
@@ -370,7 +364,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 >
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-indigo-700 truncate">
+                                            <div className="font-medium text-indigo-700 break-words">
                                                 {item.full_name || tr('unknown')}
                                             </div>
                                             <div className="text-xs text-indigo-600">
@@ -411,7 +405,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 >
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-yellow-700 truncate">
+                                            <div className="font-medium text-yellow-700 break-words">
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-yellow-600">
@@ -465,7 +459,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 >
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-gray-700 truncate">
+                                            <div className="font-medium text-gray-700 break-words">
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-gray-500">
@@ -523,7 +517,7 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                                 >
                                     <div className="flex items-center justify-between mb-2">
                                         <div className="min-w-0 flex-1">
-                                            <div className="font-medium text-red-700 truncate">
+                                            <div className="font-medium text-red-700 break-words">
                                                 {invite.email}
                                             </div>
                                             <div className="text-xs text-red-500">
@@ -579,15 +573,15 @@ export default function StaffManagementTab({ restaurantId }: Props) {
                             {staff.map((member) => (
                                 <div
                                     key={member.id}
-                                    className={`flex items-center justify-between p-3 border rounded ${
+                                    className={`flex flex-wrap items-center justify-between gap-2 p-3 border rounded ${
                                         member.role === 'restaurant_owner' ? 'bg-orange-50 border-orange-200' : ''
                                     }`}
                                 >
-                                    <div className="min-w-0 flex-1">
-                                        <div className="font-medium truncate">
+                                    <div className="min-w-0 flex-1 basis-40">
+                                        <div className="font-medium break-words">
                                             {member.full_name || tr('unnamed')}
                                         </div>
-                                        <div className="text-sm text-gray-500 truncate">
+                                        <div className="text-sm text-gray-500 [overflow-wrap:anywhere]">
                                             {member.email}
                                         </div>
                                     </div>

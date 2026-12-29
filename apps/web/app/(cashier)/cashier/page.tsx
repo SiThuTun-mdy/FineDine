@@ -1,5 +1,8 @@
 "use client";
 
+import ErrorState, { StaleNotice } from "@/components/states/ErrorState"
+import { DashboardSkeleton } from "@/components/states/Skeletons"
+import { useLoad } from "@/hooks/useLoad"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,7 +107,6 @@ function CashierDashboardContent() {
   const placeName = useOrderPlace()
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [taxRate, setTaxRate] = useState<number | null>(null);
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -121,15 +123,16 @@ function CashierDashboardContent() {
   const fetchOrders = useCallback(async () => {
     // Get current user's restaurant_id
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) throw new Error("Not signed in");
 
     const { data: profile } = await supabase
       .from("profiles")
       .select("restaurant_id")
       .eq("id", user.id)
-      .single();
+      .single()
+      .throwOnError();
 
-    if (!profile?.restaurant_id) return;
+    if (!profile?.restaurant_id) throw new Error("No restaurant");
 
     const { data } = await supabase
       .from("orders")
@@ -155,12 +158,10 @@ function CashierDashboardContent() {
       .eq("order_type", "DINE_IN")
       .neq("status", "CANCELLED")
       .eq("payment_status", "UNPAID")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .throwOnError();
 
-    if (data) {
-      setOrders(data as unknown as Order[]);
-    }
-    setLoading(false);
+    setOrders(data as unknown as Order[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -168,46 +169,40 @@ function CashierDashboardContent() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) {
-      setTaxRate(0);
-      return;
-    }
+    if (!user) throw new Error("Not signed in");
 
     const { data: profile } = await supabase
       .from("profiles")
       .select("restaurant_id")
       .eq("id", user.id)
-      .single();
-    if (!profile?.restaurant_id) {
-      setTaxRate(0);
-      return;
-    }
+      .single()
+      .throwOnError();
+    if (!profile?.restaurant_id) throw new Error("No restaurant");
 
+    // A bill must never be worked out with a tax rate that failed to load
     const { data: restaurant } = await supabase
       .from("restaurants")
       .select("tax_rate")
       .eq("id", profile.restaurant_id)
-      .single();
-    if (restaurant) {
-      setTaxRate(Number(restaurant.tax_rate));
-    } else {
-      setTaxRate(0);
-    }
+      .single()
+      .throwOnError();
+    setTaxRate(Number(restaurant?.tax_rate ?? 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchRecentPayments = useCallback(async () => {
     // Get current user's restaurant_id
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user) throw new Error("Not signed in");
 
     const { data: profile } = await supabase
       .from("profiles")
       .select("restaurant_id")
       .eq("id", user.id)
-      .single();
+      .single()
+      .throwOnError();
 
-    if (!profile?.restaurant_id) return;
+    if (!profile?.restaurant_id) throw new Error("No restaurant");
 
     const { data } = await supabase
       .from("payments")
@@ -217,24 +212,15 @@ function CashierDashboardContent() {
       .eq("restaurant_id", profile.restaurant_id)
       .in("payment_status", ["COMPLETED", "REFUNDED"])
       .order("created_at", { ascending: false })
-      .limit(10);
-    if (data) {
-      setRecentPayments(data as unknown as RecentPayment[]);
-    }
+      .limit(10)
+      .throwOnError();
+    setRecentPayments(data as unknown as RecentPayment[]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    const init = async () => {
-      await Promise.all([
-        fetchOrders(),
-        fetchTaxRate(),
-        fetchRecentPayments(),
-      ]);
-      setLoading(false);
-    };
-    init();
-  }, [fetchOrders, fetchTaxRate, fetchRecentPayments]);
+  const { status, stale, reload, retry } = useLoad(async () => {
+    await Promise.all([fetchOrders(), fetchTaxRate(), fetchRecentPayments()]);
+  });
 
   useEffect(() => {
     const orderIdParam = searchParams.get("order");
@@ -250,13 +236,13 @@ function CashierDashboardContent() {
   useRealtimeWithPolling({
     channelName: "cashier-orders",
     table: "orders",
-    onChange: fetchOrders,
+    onChange: reload,
   });
 
   useRealtimeWithPolling({
     channelName: "cashier-payments",
     table: "payments",
-    onChange: fetchRecentPayments,
+    onChange: reload,
   });
 
   // Show a bill once any of its orders has been served
@@ -296,7 +282,7 @@ function CashierDashboardContent() {
       setErrorMessage(error?.message ?? tr('paymentFailed'));
       setProcessing(false);
       // The bill may have changed, e.g. a new order was added
-      fetchOrders();
+      reload();
       return;
     }
 
@@ -307,7 +293,7 @@ function CashierDashboardContent() {
     setDiscountText("");
     setErrorMessage(null);
     setProcessing(false);
-    fetchRecentPayments();
+    reload();
   };
 
   const submitRefund = async () => {
@@ -335,19 +321,15 @@ function CashierDashboardContent() {
     setRefundTarget(null);
     setRefundReason("");
     setRefundError(null);
-    fetchRecentPayments();
+    reload();
   };
 
-  if (loading || taxRate === null) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === "error") return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
+  if (status === "loading" || taxRate === null) return <DashboardSkeleton />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -490,8 +472,8 @@ function CashierDashboardContent() {
                             </Badge>
                           </div>
                           {order.order_items.map((item) => (
-                            <div key={item.id} className="flex justify-between">
-                              <span>
+                            <div key={item.id} className="flex justify-between gap-3">
+                              <span className="min-w-0 break-words">
                                 {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
                               </span>
                               <span>
@@ -747,11 +729,7 @@ function CashierDashboardContent() {
 export default function CashierDashboard() {
   return (
     <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-        </div>
-      }
+      fallback={<DashboardSkeleton />}
     >
       <CashierDashboardContent />
     </Suspense>

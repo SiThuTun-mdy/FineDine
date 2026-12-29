@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,9 @@ import OrderTracker from '@/app/(customer)/[restaurantId]/[tableNumber]/OrderTra
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import ErrorState from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
 import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface OrderItem {
@@ -50,43 +53,28 @@ export default function OrderConfirmationPage() {
     const orderId = params.orderId as string
 
     const [order, setOrder] = useState<OrderData | null>(null)
-    const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [showTracker, setShowTracker] = useState(false)
 
-    useEffect(() => {
-        const fetchOrder = async () => {
-            try {
-                const res = await fetch(`/api/public/orders/${orderId}`)
-                const data = await res.json()
-
-                if (!res.ok) {
-                    setError((format.locale === 'en' && data.error?.message) || t('notFound'))
-                    return
-                }
-
-                setOrder(data.data)
-            } catch {
-                setError(t('loadFailed'))
-            } finally {
-                setLoading(false)
-            }
+    const { status, retry } = useLoad(async () => {
+        const res = await fetch(`/api/public/orders/${orderId}`)
+        const data = await res.json()
+        // Only a refused or unknown order is "not found"; anything else can be tried again
+        if (res.status >= 400 && res.status < 500) {
+            setError((format.locale === 'en' && data.error?.message) || t('notFound'))
+            return
         }
-
-        fetchOrder()
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`)
+        setError(null)
+        setOrder(data.data)
     }, [orderId])
 
-    if (loading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue" />
-            </div>
-        )
-    }
+    if (status === 'loading') return <RowsSkeleton rows={5} className="mx-auto max-w-lg p-4 pt-16" />
+    if (status === 'error') return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />
 
     if (error || !order) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
+            <div className="min-h-dvh flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
                 <div className="text-center px-4">
                     <UtensilsCrossed className="h-10 w-10 mx-auto text-gray-300 mb-3" />
                     <h1 className="text-2xl font-bold mb-2">{t('notFound')}</h1>
@@ -124,8 +112,8 @@ export default function OrderConfirmationPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
-            <div className="max-w-lg mx-auto py-8 space-y-5 animate-slide-up">
+        <div className="min-h-dvh bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
+            <div className="max-w-lg mx-auto py-4 space-y-4 animate-slide-up">
                 <div className="flex justify-end">
                     <LanguageSwitcher />
                 </div>
@@ -197,11 +185,11 @@ export default function OrderConfirmationPage() {
                         <h3 className="font-semibold text-brand-blue mb-3">{t('orderSummary')}</h3>
                         <div className="space-y-2">
                             {order.order_items.map((item) => (
-                                <div key={item.id} className="flex justify-between text-sm">
-                                    <span className="text-gray-700">
+                                <div key={item.id} className="flex justify-between gap-3 text-sm">
+                                    <span className="min-w-0 break-words text-gray-700">
                                         {format.number(item.quantity)}× {localizedText(item.menu_item, format.locale).name}
                                     </span>
-                                    <span className="font-medium">
+                                    <span className="shrink-0 font-medium">
                                         {format.money((item.unit_price * item.quantity))}
                                     </span>
                                 </div>

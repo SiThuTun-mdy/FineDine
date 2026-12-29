@@ -11,6 +11,35 @@ Components in use and menu list options: [menu list options](../specs/2026-12-29
    Kitchen: **tablets** (768 px portrait and 1024 px landscape).
 2. Loading always shows a skeleton or a suitable spinner, never a blank page or "no data".
 
+## Requirement: existing features keep working
+
+The redesign changes how screens look and are laid out, not what they can do. A phase is not done if an
+existing feature stops working or becomes harder to reach without this plan saying so.
+
+Guest features to protect, each with a regression check:
+
+| # | Feature today | The check |
+|---|---------------|-----------|
+| G1 | **Remark on each dish** (e.g. "no onions") | Add different remarks to two dishes, change quantities, open and close the cart, order: the kitchen shows each remark on the right dish, and the manager's order detail does too |
+| G2 | Add dishes, change quantity, remove at zero; totals | Count and total match after every change |
+| G3 | Today's Special section, also listed in its category | One cart line, whichever place it was added from |
+| G4 | Category shortcuts | Each jumps to its section, not hidden under the header |
+| G5 | Unavailable dishes are hidden | Not listed |
+| G6 | Language switch, Burmese digits and money | Both languages; switching keeps working |
+| G7 | Table from the QR code | The order has that table number |
+| G8 | Placing an order, and the message when it fails | Success reaches confirmation; a failure keeps the cart and remarks |
+| G9 | Open bill: "View orders", status steps, bill total, "Order more" | A returning guest sees their orders and can add more to the same bill |
+| G10 | Rating after the meal | A rating can be submitted |
+| G11 | Take away (after merge): choice, optional name, pick-up number, status | The take-away walk-through passes |
+
+**Remarks in the new cart:** the order sheet shows each dish's remark and lets the guest edit it. The
+mock-ups below do not show this yet, and the build must include it. If the remark field later moves
+from the menu row into a dish sheet, the row still shows that a remark exists and opens it in one tap.
+Today guests do not see their remarks after ordering; adding that would be new, not part of this rule.
+
+Staff features are covered the same way: before each staff phase, list what that screen does and add
+checks for it.
+
 ## Stack
 
 Only what the project already has: Tailwind CSS with `tailwindcss-animate`, the shadcn/ui-style files in
@@ -73,19 +102,20 @@ Each phase is its own branch and can be released alone.
 
 | Phase | Content | Done when |
 |-------|---------|-----------|
-| 0 | Playwright layout check (360 and 320 px, kitchen at 768 and 1024 px, en and my): no sideways scroll, no intersecting or clipped text, bars cover nothing, targets sized; slow and failed load checks; audit the screens not yet checked | Check runs and lists today's failures |
+| 0 | **Browser regression checks for G1–G11, run on the unchanged app first**; Playwright layout check (360 and 320 px, kitchen at 768 and 1024 px, en and my): no sideways scroll, no intersecting or clipped text, bars cover nothing, targets sized; slow and failed load checks; audit the screens not yet checked | Regression checks pass on today's app; layout check lists today's failures |
 | 1 | Shared pieces: loading/error/empty components, hook, dialog sheet, tokens, Burmese line height, safe areas | Unit tests pass |
-| 2 | Guest screens (menu, bill, confirmation, rating, take-away) | Phase 0 check passes for guest screens |
-| 3 | Kitchen (tablet), waiter, cashier | Same for these; false empty states gone |
-| 4 | Manager, owner, super admin, sign-in pages | Same for all screens |
-| 5 | Real devices (Android Chrome, iPhone Safari, installed app), accessibility pass, user guide | Checklist signed off |
+| 2 | Guest screens (menu, bill, confirmation, rating, take-away) | Layout check passes for guest screens; G1–G11 pass |
+| 3 | Kitchen (tablet), waiter, cashier | Same for these; false empty states gone; G1–G11 and staff checks pass |
+| 4 | Manager, owner, super admin, sign-in pages | Same for all screens; all regression checks pass |
+| 5 | Real devices (Android Chrome, iPhone Safari, installed app), accessibility pass, user guide | Checklist signed off, G1–G11 tried on a real phone |
 
 Phase 3 fixes the most risky problem (a failed load looking like "no orders"). If staff are affected
 today, move the error states of S2–S4 ahead of everything else.
 
 ## Testing
 
-- Phase 0 check in CI, with screenshots kept for review.
+- Regression checks (G1–G11) and the layout check run in every phase and in CI, with screenshots kept.
+- A check that fails is fixed in the code; it is not removed or weakened to pass.
 - Component tests for the four states, including "failed load does not show the empty state".
 - Existing unit, API and browser tests stay green. New text goes in both `en.json` and `my.json`.
 
@@ -116,7 +146,9 @@ Menu, order closed               Order opened                     After "Back to
 |                              | +------------------------------+ |                              |
 |                              | | Your order                 X | |                              |
 |                              | | Garlic Bread      -  1  +    | |                              |
+|                              | | [Remark: no butter          ]| |                              |
 |                              | | Grilled Salmon    -  1  +    | |                              |
+|                              | | [Add a remark               ]| |                              |
 |                              | | Total              36.50 Ks  | |                              |
 |[3 items · 36.50 Ks  [cart]   | | [        Place order       ] | |[3 items · 36.50 Ks  [cart]   |
 |                  View order] | | [      <- Back to menu     ] | |                  View order] |

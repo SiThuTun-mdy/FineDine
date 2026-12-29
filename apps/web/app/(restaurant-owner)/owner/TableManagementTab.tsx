@@ -1,6 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import ErrorState from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
+import { fetchData as getData } from '@/lib/fetchData'
+import { useState } from 'react'
 import type { Table } from '@restaurant-qr/shared'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -30,16 +34,10 @@ export default function TableManagementTab({ restaurantId }: Props) {
     const [tableToDelete, setTableToDelete] = useState<Table | null>(null)
 
     const fetchTables = async () => {
-        const res = await fetch(`/api/tables?restaurant_id=${restaurantId}`)
-        if (res.ok) {
-            const { data } = await res.json()
-            setTables(data ?? [])
-        }
+        setTables((await getData<Table[]>(`/api/tables?restaurant_id=${restaurantId}`)) ?? [])
     }
 
-    useEffect(() => {
-        fetchTables()
-    }, [restaurantId])
+    const { status, reload, retry } = useLoad(fetchTables, [restaurantId])
 
     const parseError = async (res: Response): Promise<string> => {
         try {
@@ -99,7 +97,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
         setNewTableNumber('')
         setNewTableCapacity('4')
         setErrorMessage(null)
-        await fetchTables()
+        await reload()
         setAddingTable(false)
         showSuccess(tr('tableAdded'))
     }
@@ -129,7 +127,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
         }
 
         setErrorMessage(null)
-        await fetchTables()
+        await reload()
         setDeletingTableId(null)
         setTableToDelete(null)
         showSuccess(tr('tableDeleted'))
@@ -150,6 +148,9 @@ export default function TableManagementTab({ restaurantId }: Props) {
         }
     }
 
+    if (status === 'loading') return <RowsSkeleton rows={4} />
+    if (status === 'error') return <ErrorState onRetry={retry} />
+
     return (
         <div className="space-y-6">
             {/* Delete Confirmation Modal */}
@@ -159,7 +160,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                     <div className="relative bg-white rounded-2xl shadow-2xl p-6 max-w-md w-11/12 mx-4">
                         <button
                             onClick={() => setDeleteModalOpen(false)}
-                            className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors"
+                            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
                         >
                             <X className="h-5 w-5" />
                         </button>
@@ -261,7 +262,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                         <button
                                             onClick={() => openDeleteModal(table)}
                                             disabled={deletingTableId === table.id}
-                                            className="absolute top-3 right-3 text-gray-400 hover:text-red-500 transition-all p-1 rounded-lg hover:bg-red-50"
+                                            className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-red-500 transition-all rounded-lg hover:bg-red-50"
                                         >
                                             {deletingTableId === table.id ? (
                                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

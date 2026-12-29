@@ -23,6 +23,9 @@ import Link from "next/link";
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { RowsSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
 import { localizedText, type Translations } from '@restaurant-qr/shared'
 
 interface TrackedOrderItem {
@@ -108,7 +111,6 @@ export default function OrderTracker({
   const tStatus = useTranslations("orderStatus");
   const tPayment = useTranslations("paymentStatus");
   const [orders, setOrders] = useState<TrackedOrder[]>([]);
-  const [loading, setLoading] = useState(true);
   const [taxRate, setTaxRate] = useState<number>(0);
   const supabase = createClient();
 
@@ -118,21 +120,6 @@ export default function OrderTracker({
   const redirectFiredRef = useRef(false);
   const latestOrderIdRef = useRef<string | null>(null);
   const billIdRef = useRef<string | null>(null);
-
-  // Fetch restaurant tax rate
-  useEffect(() => {
-    const fetchTaxRate = async () => {
-      const { data } = await supabase
-        .from("restaurants")
-        .select("tax_rate")
-        .eq("id", restaurantId)
-        .single();
-      if (data) {
-        setTaxRate(data.tax_rate || 0);
-      }
-    };
-    fetchTaxRate();
-  }, [restaurantId, supabase]);
 
   // Keep latest order ID ref updated for payment transition detection
   useEffect(() => {
@@ -204,7 +191,16 @@ export default function OrderTracker({
     }
   }, [allCancelled, restaurantId, tableNumber]);
 
+  // Throws when something did not arrive, so a failure never reads as "no orders"
   const fetchActiveOrders = async () => {
+    const { data: restaurant } = await supabase
+      .from("restaurants")
+      .select("tax_rate")
+      .eq("id", restaurantId)
+      .maybeSingle()
+      .throwOnError();
+    setTaxRate(restaurant?.tax_rate || 0);
+
     // Follow one bill for as long as this view is open, so it still shows the
     // paid result after the bill closes, and never a later party's bill.
     if (!billIdRef.current) {
@@ -213,7 +209,8 @@ export default function OrderTracker({
         .select("id")
         .eq("table_id", tableId)
         .eq("status", "OPEN")
-        .maybeSingle();
+        .maybeSingle()
+        .throwOnError();
 
       if (openBill) {
         billIdRef.current = openBill.id;
@@ -224,7 +221,8 @@ export default function OrderTracker({
           .eq("table_id", tableId)
           .order("created_at", { ascending: false })
           .limit(1)
-          .maybeSingle();
+          .maybeSingle()
+          .throwOnError();
         billIdRef.current = recentBill?.id ?? null;
       }
     }
@@ -248,37 +246,34 @@ export default function OrderTracker({
         `,
         )
         .eq("bill_id", billIdRef.current)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: true })
+        .throwOnError();
 
       if (data) {
         setOrders(data as unknown as TrackedOrder[]);
       }
     }
 
-    setLoading(false);
   };
 
-  useEffect(() => {
-    fetchActiveOrders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tableId]);
+  const { status, stale, reload, retry } = useLoad(fetchActiveOrders, [tableId]);
 
   useRealtimeWithPolling({
     channelName: `customer-orders-${tableId}`,
     table: "orders",
-    onChange: fetchActiveOrders,
+    onChange: reload,
   });
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-brand-blue/5 to-transparent">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue" />
-      </div>
-    );
+  if (status === "loading") {
+    return <RowsSkeleton rows={5} className="mx-auto max-w-md p-4 pt-16" />;
+  }
+  if (status === "error") {
+    return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
+    <div className="min-h-dvh bg-gradient-to-b from-brand-blue/5 via-white to-white p-4">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Payment success animation overlay */}
       {showPaymentAnimation && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/95 backdrop-blur-sm animate-in fade-in duration-300">
@@ -393,7 +388,7 @@ export default function OrderTracker({
                   animationFillMode: "backwards",
                 }}
               >
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4 pb-3">
                   <div className="flex items-center gap-3">
                     <div
                       className={`relative flex items-center justify-center h-9 w-9 rounded-full ${meta.iconWrap}`}
@@ -415,14 +410,14 @@ export default function OrderTracker({
                     {tStatus(order.status)}
                   </Badge>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="p-4 pt-0">
                   <div className="space-y-1 text-sm mb-4">
                     {order.order_items.map((item) => (
-                      <div key={item.id} className="flex justify-between">
-                        <span>
+                      <div key={item.id} className="flex justify-between gap-3">
+                        <span className="min-w-0 break-words">
                           {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
                         </span>
-                        <span>
+                        <span className="shrink-0">
                           {format.money((item.unit_price * item.quantity))}
                         </span>
                       </div>
@@ -430,7 +425,7 @@ export default function OrderTracker({
                   </div>
                   {order.status !== "CANCELLED" ? (
                     <div
-                      className="flex justify-between"
+                      className="flex justify-between max-[359px]:flex-col max-[359px]:gap-2"
                       role="list"
                       aria-label={t("progress")}
                     >
@@ -443,11 +438,11 @@ export default function OrderTracker({
                           <div
                             key={step}
                             role="listitem"
-                            className="flex flex-col items-center gap-1 flex-1"
+                            className="flex min-w-0 flex-1 flex-col items-center gap-1 max-[359px]:flex-row max-[359px]:gap-2"
                           >
-                            <div className="flex items-center w-full">
+                            <div className="flex items-center w-full max-[359px]:w-auto">
                               <div
-                                className={`h-0.5 flex-1 ${
+                                className={`h-0.5 flex-1 max-[359px]:hidden ${
                                   stepIdx === 0
                                     ? "opacity-0"
                                     : isDone || isCurrent
@@ -471,7 +466,7 @@ export default function OrderTracker({
                                 )}
                               </div>
                               <div
-                                className={`h-0.5 flex-1 ${
+                                className={`h-0.5 flex-1 max-[359px]:hidden ${
                                   stepIdx === STATUS_STEPS.length - 1
                                     ? "opacity-0"
                                     : isDone
@@ -481,7 +476,7 @@ export default function OrderTracker({
                               />
                             </div>
                             <span
-                              className={`text-[10px] font-medium ${
+                              className={`max-w-full break-words text-center text-[11px] font-medium max-[359px]:text-sm ${
                                 isCurrent
                                   ? "text-brand-orange"
                                   : isDone

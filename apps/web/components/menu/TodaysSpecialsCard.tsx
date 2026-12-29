@@ -1,5 +1,6 @@
 'use client'
 
+import { RowsSkeleton } from '@/components/states/Skeletons'
 import { useCallback, useEffect, useState } from 'react'
 import type { MenuItem } from '@restaurant-qr/shared'
 import { Star } from 'lucide-react'
@@ -16,6 +17,7 @@ interface TodaysSpecialsCardProps {
 
 export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardProps) {
     const tr = useTranslations('app')
+    const tState = useTranslations('state')
     const format = useFormat()
     const [items, setItems] = useState<MenuItem[] | null>(null)
     const [error, setError] = useState<string | null>(null)
@@ -73,10 +75,15 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
                 {error && (
                     <p role="alert" className="mb-3 text-sm text-red-600">
                         {error}
+                        {!items && (
+                            <Button size="sm" variant="outline" className="ml-2" onClick={() => { setError(null); loadItems() }}>
+                                {tState('retry')}
+                            </Button>
+                        )}
                     </p>
                 )}
                 {!items ? (
-                    !error && <p className="text-sm text-gray-500">{tr('loading')}</p>
+                    !error && <RowsSkeleton />
                 ) : items.length === 0 ? (
                     <p className="text-sm text-gray-500">{tr('noMenuItems')}</p>
                 ) : (
@@ -85,7 +92,7 @@ export default function TodaysSpecialsCard({ restaurantId }: TodaysSpecialsCardP
                             const isSpecial = item.special_date === today
                             return (
                                 <li key={item.id} className="flex items-center gap-3 py-2">
-                                    <span className="flex-1 font-medium">
+                                    <span className="min-w-0 flex-1 break-words font-medium">
                                         {localizedText(item, format.locale).name}
                                         {!item.is_available && (
                                             <span className="ml-2 text-xs text-red-600">{tr('unavailable')}</span>

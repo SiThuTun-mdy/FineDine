@@ -47,7 +47,7 @@ export default function DefaultLanguageSetting({ restaurantId, initialLocale }: 
                 id="default-language"
                 value={locale}
                 onChange={(e) => save(e.target.value as Locale)}
-                className="h-9 rounded-lg border border-gray-200 bg-white px-2"
+                className="h-11 rounded-lg border border-gray-200 bg-white px-2"
             >
                 <option value="en">English</option>
                 <option value="my">မြန်မာ</option>

@@ -1,6 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { DashboardSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
+import { fetchData as getData } from '@/lib/fetchData'
+import { useCallback, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -21,7 +25,6 @@ export default function SuperAdminDashboard() {
   const format = useFormat()
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [userCount, setUserCount] = useState<UserCount>({ total: 0 });
-  const [loading, setLoading] = useState(true);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [dialogState, setDialogState] = useState<
     { mode: 'create' } | { mode: 'edit'; restaurant: Restaurant } | null
@@ -33,22 +36,16 @@ export default function SuperAdminDashboard() {
   const fetchData = useCallback(async () => {
     const supabase = createClient();
 
-    const [restaurantsResponse, usersResult] = await Promise.all([
-      fetch('/api/restaurants'),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }),
+    const [restaurantData, usersResult] = await Promise.all([
+      getData<Restaurant[]>('/api/restaurants'),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).throwOnError(),
     ]);
 
-    if (restaurantsResponse.ok) {
-      const { data } = await restaurantsResponse.json();
-      setRestaurants(data);
-    }
-
-    if (usersResult.count) {
-      setUserCount({ total: usersResult.count });
-    }
-
-    setLoading(false);
+    setRestaurants(restaurantData);
+    setUserCount({ total: usersResult.count ?? 0 });
   }, []);
+
+  const { status, stale, reload, retry } = useLoad(fetchData);
 
   const handleToggleActive = async (restaurant: Restaurant) => {
     const newIsActive = !restaurant.is_active;
@@ -80,20 +77,12 @@ export default function SuperAdminDashboard() {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === 'loading') return <DashboardSkeleton />;
+  if (status === 'error') return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -154,13 +143,13 @@ export default function SuperAdminDashboard() {
         {/* Restaurants List */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>{tr('restaurants')}</CardTitle>
                 <CardDescription>{tr('manageRestaurants')}</CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Link href="/super-admin/onboard" className="text-sm font-medium underline">
+                <Link href="/super-admin/onboard" className="flex min-h-11 items-center text-sm font-medium underline">
                   {tr('uploadRestaurantFile')}
                 </Link>
                 <Button onClick={() => setDialogState({ mode: 'create' })}>{tr('addRestaurant')}</Button>
@@ -172,7 +161,7 @@ export default function SuperAdminDashboard() {
               {restaurants.map((restaurant) => (
                 <div
                   key={restaurant.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
+                  className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg"
                 >
                   <div>
                     <h3 className="font-medium">{restaurant.name}</h3>
@@ -180,7 +169,7 @@ export default function SuperAdminDashboard() {
                       {tr('createdOn', { date: format.date(restaurant.created_at) })}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     {/* Toggle Switch */}
                     <button
                       type="button"
@@ -188,17 +177,17 @@ export default function SuperAdminDashboard() {
                       aria-checked={restaurant.is_active}
                       disabled={togglingId === restaurant.id || restaurant.activated_at === null}
                       onClick={() => handleToggleActive(restaurant)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:opacity-50 ${
-                        restaurant.is_active ? 'bg-green-500' : 'bg-gray-300'
-                      }`}
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                     >
+                      <span className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${restaurant.is_active ? 'bg-green-500' : 'bg-gray-300'}`}>
                       <span
                         className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
                           restaurant.is_active ? 'translate-x-6' : 'translate-x-1'
                         }`}
                       />
+                      </span>
                     </button>
-                    <span className="text-sm text-muted-foreground w-16">
+                    <span className="min-w-16 text-sm text-muted-foreground">
                       {restaurant.activated_at === null
                         ? tr('waitingForOwner')
                         : restaurant.is_active
@@ -237,7 +226,7 @@ export default function SuperAdminDashboard() {
             restaurant={dialogState.mode === 'edit' ? dialogState.restaurant : undefined}
             onSaved={() => {
               setDialogState(null);
-              fetchData();
+              reload();
             }}
             onClose={() => setDialogState(null)}
           />

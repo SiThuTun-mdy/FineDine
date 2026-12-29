@@ -30,6 +30,14 @@
         "orderFailed": "Could not place your order. Please try again.",
         "placing": "Placing Order...",
         "placeOrder": "Place Order",
+        "viewOrder": "View order",
+        "yourOrder": "Your order",
+        "backToMenu": "Back to menu",
+        "total": "Total",
+        "decrease": "One less {name}",
+        "increase": "One more {name}",
+        "categories": "Menu categories",
+        "close": "Close",
         "takeaway": "Take away",
         "namePlaceholder": "Your name (optional)"
     },
@@ -82,7 +90,8 @@
         "thanksBody": "Your feedback helps us improve our service.",
         "selectOverall": "Please select an overall rating",
         "failed": "Failed to submit rating",
-        "wentWrong": "Something went wrong. Please try again."
+        "wentWrong": "Something went wrong. Please try again.",
+        "stars": "{label}: {count} of 5 stars"
     },
     "app": {
         "staffDashboard": "Staff Dashboard",
@@ -590,6 +599,12 @@
             "no_kitchen": "There is no kitchen staff member",
             "name_in_use": "Another restaurant already has this name"
         }
+    },
+    "state": {
+        "loading": "Loading…",
+        "failed": "Couldn't load. Check your connection and try again.",
+        "retry": "Try again",
+        "stale": "Couldn't refresh. This may be out of date."
     },
     "takeaway": {
         "how": "How would you like to eat?",

@@ -118,7 +118,7 @@ export default function ForgotPasswordPage() {
                 </div>
 
                 <p className="text-center text-sm mt-6">
-                    <Link href="/login" className="inline-flex items-center gap-1 text-brand-orange hover:underline">
+                    <Link href="/login" className="inline-flex min-h-11 items-center gap-1 px-2 text-brand-orange hover:underline">
                         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                         {tr('backToLogin')}
                     </Link>

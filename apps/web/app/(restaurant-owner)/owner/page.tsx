@@ -1,5 +1,8 @@
 'use client';
 
+import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
+import { DashboardSkeleton } from '@/components/states/Skeletons'
+import { useLoad } from '@/hooks/useLoad'
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,7 +57,6 @@ export default function OwnerDashboard() {
     totalRevenue: 0,
     totalStaff: 0,
   });
-  const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -66,15 +68,16 @@ export default function OwnerDashboard() {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (!user) return;
+      if (!user) throw new Error('Not signed in');
 
       const { data: profile } = await supabase
         .from('profiles')
         .select('restaurant_id')
         .eq('id', user.id)
-        .single();
+        .single()
+        .throwOnError();
 
-      if (!profile?.restaurant_id) return;
+      if (!profile?.restaurant_id) throw new Error('No restaurant');
 
       setRestaurantId(profile.restaurant_id);
 
@@ -83,7 +86,8 @@ export default function OwnerDashboard() {
         .from('restaurants')
         .select('*')
         .eq('id', profile.restaurant_id)
-        .single();
+        .single()
+        .throwOnError();
 
       if (restaurantData) {
         setRestaurant(restaurantData);
@@ -113,6 +117,9 @@ export default function OwnerDashboard() {
               .neq('role', 'customer'),
           ]);
 
+        const failed = [ordersResult, activeOrdersResult, revenueResult, staffResult].find((r) => r.error);
+        if (failed) throw failed.error;
+
         setStats({
           totalOrders: ordersResult.count || 0,
           activeOrders: activeOrdersResult.count || 0,
@@ -121,13 +128,9 @@ export default function OwnerDashboard() {
           totalStaff: staffResult.count || 0,
         });
       }
-
-      setLoading(false);
   };
 
-  useEffect(() => {
-    fetchData();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const { status, stale, reload, retry } = useLoad(fetchData);
 
   const parseError = async (res: Response): Promise<string> => {
     try {
@@ -190,21 +193,17 @@ export default function OwnerDashboard() {
       return;
     }
 
-    await fetchData();
+    await reload();
     setUploading(false);
     showSuccess(tr('logoUploaded'));
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-blue"></div>
-      </div>
-    );
-  }
+  if (status === 'loading') return <DashboardSkeleton />;
+  if (status === 'error') return <ErrorState onRetry={retry} className="min-h-dvh justify-center" />;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
+    <div className="min-h-dvh bg-gray-50 pb-12">
+      {stale && <StaleNotice onRetry={reload} />}
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -239,7 +238,7 @@ export default function OwnerDashboard() {
                   onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
                   disabled={uploading}
                 />
-                <span className={`flex items-center justify-center h-10 w-10 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                <span className={`flex items-center justify-center h-11 w-11 rounded-xl bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer ${uploading ? 'opacity-50 cursor-not-allowed' : ''}`}>
                   {uploading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -267,7 +266,7 @@ export default function OwnerDashboard() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600">{tr('totalOrders')}</CardTitle>
@@ -324,24 +323,24 @@ export default function OwnerDashboard() {
           <TabsList className="flex w-full bg-white border border-gray-200 rounded-2xl p-1.5 shadow-sm">
             <TabsTrigger
               value="menu"
-              className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
+              className="flex min-w-0 flex-col items-center gap-1 text-xs font-medium flex-1 sm:flex-row sm:gap-2 sm:text-sm justify-center rounded-xl px-1 py-2 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <UtensilsCrossed className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">{tr('menuManagement')}</span>
+              <span className="break-words">{tr('menuManagement')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="tables"
-              className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
+              className="flex min-w-0 flex-col items-center gap-1 text-xs font-medium flex-1 sm:flex-row sm:gap-2 sm:text-sm justify-center rounded-xl px-1 py-2 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <Store className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">{tr('tableManagement')}</span>
+              <span className="break-words">{tr('tableManagement')}</span>
             </TabsTrigger>
             <TabsTrigger
               value="staff"
-              className="flex items-center gap-1 sm:gap-2 text-sm font-medium flex-1 justify-center rounded-xl py-2.5 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
+              className="flex min-w-0 flex-col items-center gap-1 text-xs font-medium flex-1 sm:flex-row sm:gap-2 sm:text-sm justify-center rounded-xl px-1 py-2 transition-all data-[state=active]:bg-brand-blue data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-brand-blue/20 data-[state=inactive]:text-gray-500 data-[state=inactive]:hover:text-gray-700 data-[state=inactive]:hover:bg-gray-50"
             >
               <Users className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">{tr('staffManagement')}</span>
+              <span className="break-words">{tr('staffManagement')}</span>
             </TabsTrigger>
           </TabsList>
 

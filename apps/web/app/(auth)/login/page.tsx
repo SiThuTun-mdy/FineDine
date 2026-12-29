@@ -82,7 +82,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login card */}
-        <div className="bg-white border border-black/[0.06] rounded-2xl p-8 shadow-lg shadow-black/5">
+        <div className="bg-white border border-black/[0.06] rounded-2xl p-5 sm:p-8 shadow-lg shadow-black/5">
           <form onSubmit={handleLogin} className="space-y-5">
             {error && (
               <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
@@ -109,7 +109,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <label
                   htmlFor="password"
                   className="text-gray-700 text-sm font-medium"
@@ -118,7 +118,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/auth/forgot-password"
-                  className="text-sm text-brand-orange hover:underline"
+                  className="flex min-h-11 items-center text-sm text-brand-orange hover:underline"
                 >
                   {tr('forgotPassword')}
                 </Link>
@@ -158,15 +158,14 @@ export default function LoginPage() {
         <p className="text-center text-gray-400 text-xs mt-6">
           {tr('tagline')}
         </p>
-        <p className="text-center text-xs mt-2">
-          <Link href="/qa-manual" className="text-brand-orange hover:underline">
+        <div className="text-center text-xs mt-2 flex flex-col items-center">
+          <Link href="/qa-manual" className="flex min-h-11 items-center justify-center px-2 text-brand-orange hover:underline">
             {tr('demoGuide')}
           </Link>
-          <span className="text-gray-300 mx-2">·</span>
-          <Link href="/user-manual" className="text-brand-orange hover:underline">
+          <Link href="/user-manual" className="flex min-h-11 items-center justify-center px-2 text-brand-orange hover:underline">
             {tr('userManual')}
           </Link>
-        </p>
+        </div>
       </div>
     </div>
   );

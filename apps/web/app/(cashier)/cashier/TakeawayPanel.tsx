@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useRealtimeWithPolling } from '@/hooks/useRealtimeWithPolling'
-import { calculateBill } from '@/lib/bill'
+import { priceItems } from '@/lib/bill'
 import { createClient } from '@/lib/supabase/client'
 import { useFormat } from '@/lib/useFormat'
 import { useServerMessage } from '@/lib/useServerMessage'
@@ -21,7 +21,7 @@ interface TakeawayOrder {
   customer_name: string | null
   created_at: string
   order_items: { id: string; quantity: number; unit_price: number; menu_item: { name: string; translations?: Translations } }[]
-  payments: { id: string; payment_status: string }[]
+  payments: { id: string; payment_status: string; total_amount: number }[]
 }
 
 const METHODS = [
@@ -29,6 +29,10 @@ const METHODS = [
   ['CARD', 'card'],
   ['DIGITAL_WALLET', 'wallet'],
 ] as const
+
+/** What the guest handed over, which is what a refund gives back. */
+const paidAmount = (order: TakeawayOrder) =>
+  order.payments.find((p) => p.payment_status === 'COMPLETED')?.total_amount
 
 /** Unpaid orders older than this were most likely abandoned. */
 const UNPAID_WINDOW_MS = 24 * 60 * 60 * 1000
@@ -55,7 +59,7 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
       .select(
         `id, status, payment_status, pickup_number, customer_name, created_at,
          order_items(id, quantity, unit_price, menu_item:menu_items(name, translations)),
-         payments(id, payment_status)`
+         payments(id, payment_status, total_amount)`
       )
       .eq('restaurant_id', profile.restaurant_id)
       .eq('order_type', 'TAKEAWAY')
@@ -102,7 +106,7 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
           {order.customer_name && ` · ${order.customer_name}`}
           <span className="ml-2 text-sm text-gray-500">{format.time(order.created_at)}</span>
         </span>
-        <span className="font-bold text-brand-blue">{format.money(calculateBill([order], taxRate).total)}</span>
+        <span className="font-bold text-brand-blue">{format.money(paidAmount(order) ?? priceItems(order.order_items, taxRate).total)}</span>
       </div>
       <p className="text-sm text-gray-600">
         {order.order_items
@@ -128,7 +132,7 @@ export default function TakeawayPanel({ taxRate, onPaymentsChanged }: { taxRate:
           <section id="takeaway-to-pay" className="space-y-2">
             <h3 className="font-medium">{t('toPay')}</h3>
             {toPay.map((order) => {
-              const bill = calculateBill([order], taxRate)
+              const bill = priceItems(order.order_items, taxRate)
               return card(
                 order,
                 <>

@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { localizedText, type Translations } from '@restaurant-qr/shared'
 import { Card, CardContent } from '@/components/ui/card'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
-import { calculateBill } from '@/lib/bill'
+import { priceItems } from '@/lib/bill'
 import { useFormat } from '@/lib/useFormat'
 
 interface TakeawayOrder {
@@ -60,7 +60,7 @@ export default function TakeawayOrderPage() {
   if (!order) return <p className="p-8 text-center text-gray-500">{t('loading')}</p>
 
   const state = stateOf(order)
-  const bill = calculateBill([order], order.restaurant.tax_rate)
+  const bill = priceItems(order.order_items, order.restaurant.tax_rate)
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">

@@ -2,6 +2,8 @@
 
 **Status (2026-12-29):** built on `feature/mobile-first-uiux` and tested locally; real-device testing (phase 5) and some items are still open. See [the test summary](../../test-result/mobile-first/README.md).
 
+Take-away from `development` is now merged in and G11 is covered: see [the merge test summary](../../test-result/mobile-first-takeaway/README.md).
+
 Status: **proposed, nothing implemented.** Findings (L1–L11, S1–S7) are in
 [the research](../specs/2026-12-29-mobile-first-uiux-research.md).
 Components in use and menu list options: [menu list options](../specs/2026-12-29-menu-list-ui-options.md).

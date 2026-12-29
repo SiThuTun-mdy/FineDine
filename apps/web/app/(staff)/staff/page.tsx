@@ -478,7 +478,7 @@ export default function StaffDashboard() {
             <div className="relative bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-11/12 mx-4">
               <button
                 onClick={() => setQrModal(null)}
-                className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors"
+                className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-600 transition-colors"
               >
                 <X className="h-5 w-5" />
               </button>

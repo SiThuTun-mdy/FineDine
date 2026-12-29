@@ -113,7 +113,7 @@ export default function CartBar({ cart, total, submitting, errorMessage, onQuant
                         {submitting && <Spinner className="mr-2" />}
                         {submitting ? t('placing') : t('placeOrder')}
                     </Button>
-                    <Button variant="outline" className="w-full border-brand-blue text-brand-blue" onClick={hide}>
+                    <Button variant="outline" className="w-full border-brand-blue text-brand-blue hover:bg-brand-blue/5 hover:text-brand-blue" onClick={hide}>
                         <ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />
                         {t('backToMenu')}
                     </Button>

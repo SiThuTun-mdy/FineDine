@@ -341,7 +341,7 @@ export default function KitchenDashboard() {
           <div className="relative bg-white border border-gray-200 rounded-2xl p-6 max-w-sm w-full shadow-lg">
             <button
               onClick={() => setRejectingOrderId(null)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-700"
+              className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-gray-700"
             >
               <X className="h-5 w-5" />
             </button>

@@ -2,6 +2,7 @@
 
 Status: **proposed, nothing implemented.** Findings (L1–L11, S1–S7) are in
 [the research](../specs/2026-12-29-mobile-first-uiux-research.md).
+Components in use and menu list options: [menu list options](../specs/2026-12-29-menu-list-ui-options.md).
 
 ## Goals
 

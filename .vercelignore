@@ -1,0 +1,35 @@
+# Files the Vercel CLI must never upload. Unlike a Git deploy, `vercel deploy`
+# ignores .gitignore and sends everything not listed here, so keep the secret
+# and local-only entries in step with .gitignore.
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+Credential.txt
+.mcp.json
+
+# Local-only dev migration: creates a super_admin login
+supabase/migrations/20261228000000_local_super_admin.sql
+supabase/.temp/
+supabase/.env.test
+
+# Agent worktrees and local tool state (full copies of the repo)
+/.claude/
+/.superpowers/
+
+# Build output and caches; Vercel installs and builds from scratch
+node_modules/
+.next/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# Not needed to build or run the web app
+/docs/
+/screenshots/
+/tests/
+/e2e/
+test-results/
+playwright-report/
+blob-report/

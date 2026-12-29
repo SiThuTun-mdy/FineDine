@@ -60,11 +60,13 @@ A. Rows                     B. Two-column grid     C. Large photo cards    D. On
 
 ## How to build it
 
+**Decided: stay on the existing stack** (choice 1). The others are recorded only for comparison.
+
 | Choice | Meaning | Trade-off |
 |--------|---------|-----------|
 | **1. Extend what is here** (recommended) | Style a bottom sheet on the Radix dialog already installed; add a small `Skeleton` | No new library, matches the rest of the app; no swipe-to-close |
-| 2. Add shadcn Drawer | A ready swipe-down drawer | Extra dependency and shadcn setup; its underlying library has changed recently, so check [the docs](https://ui.shadcn.com/docs/components/radix/drawer) first |
-| 3. Move to another kit (MUI, Mantine, Ionic) | Many ready mobile components | Rewrites most screens, second styling system; not worth it for this |
+| 2. Add shadcn Drawer (ruled out: new dependency) | A ready swipe-down drawer | Extra dependency and shadcn setup; its underlying library has changed recently, so check [the docs](https://ui.shadcn.com/docs/components/radix/drawer) first |
+| 3. Move to another kit (MUI, Mantine, Ionic) (ruled out) | Many ready mobile components | Rewrites most screens, second styling system; not worth it for this |
 
 Proposed components, moved out of the page: `CategoryNav`, `MenuItemRow`, `MenuItemSheet`, `CartBar`,
 `CartSheet`, `MenuSkeleton`. Note that `feature/takeaway` (not merged) moves this page into

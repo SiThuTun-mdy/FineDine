@@ -13,6 +13,12 @@ Not checked (part of Phase 0): real devices and iOS Safari, landscape, dialogs a
 password pages beyond forgot-password, super admin, order confirmation and rating screens, and the
 take-away screens (on `feature/takeaway`, not merged).
 
+## Kitchen on tablets
+
+Checked afterwards, in Burmese: no sideways scrolling at 768×1024 or 1024×768, but at **1024 px "Reject"
+is still cut off** (four narrow columns), and Accept and Reject are about 40 px high. This replaces the
+phone measurements as the kitchen's target.
+
 ## What already works
 
 No sideways scrolling and no text leaving the screen on any screen measured. No visibly overlapping

@@ -7,12 +7,19 @@ Components in use and menu list options: [menu list options](../specs/2026-12-29
 ## Goals
 
 1. Nothing overlaps or gets cut off: layouts, labels, cards, buttons, bars and dialogs, in English and
-   Burmese, from 320 px wide.
+   Burmese. Phones: **360 px is the design target**, and everything must still work at **320 px**.
+   Kitchen: **tablets** (768 px portrait and 1024 px landscape).
 2. Loading always shows a skeleton or a suitable spinner, never a blank page or "no data".
+
+## Stack
+
+Only what the project already has: Tailwind CSS with `tailwindcss-animate`, the shadcn/ui-style files in
+`components/ui` on Radix (`react-dialog`, `react-tabs`), `class-variance-authority`, `lucide-react`,
+`next-intl`, and Playwright and Testing Library for tests. **No new dependency.**
 
 ## Layout rules
 
-- Design at 320–360 px first; add columns with `sm:` / `md:` / `lg:`.
+- Design at 360 px first, then check 320 px; add columns with `sm:` / `md:` / `lg:`.
 - Touch targets at least 44×44 px (kitchen actions 48 px), 8 px apart.
 - Text wraps by default. No fixed heights on anything holding text; use `min-h-*`. In flex rows give the
   text `min-w-0` and the price or button `shrink-0`.
@@ -21,7 +28,7 @@ Components in use and menu list options: [menu list options](../specs/2026-12-29
 - Bottom bars are **sticky inside the page flow** (or their measured height is reserved), and respect
   `env(safe-area-inset-bottom)`. One bottom bar at a time.
 - Use `dvh` for full-height areas. One stacking scale: header, bar, menu, dialog, toast.
-- One dialog component. On phones it is a bottom sheet with side margin, a scrolling body and pinned
+- One dialog component (`components/ui/dialog.tsx`, on Radix). On phones it is a bottom sheet with side margin, a scrolling body and pinned
   actions, so the close button never sits on the title.
 
 ## Loading rules
@@ -36,7 +43,7 @@ Every data view has four states, in this order: **loading → error → empty �
 | Load failed | Error message with **Try again**; keep older content if there is any |
 | Loaded and truly empty | The empty state, with the next step |
 
-New shared pieces (Tailwind and the existing UI kit, no new library):
+New shared pieces (Tailwind classes such as `animate-pulse` and `animate-spin`, no new library):
 
 - `Skeleton`, `Spinner` (with a screen-reader label), `ErrorState`, `EmptyState`.
 - `useAsyncData` hook returning `loading | error | data`, so "not yet loaded" cannot be confused with `[]`.
@@ -53,7 +60,7 @@ New shared pieces (Tailwind and the existing UI kit, no new library):
 | Take-away (after merge) | Choice, status and cashier panel follow the same rules |
 | Login, invite, reset | Stack label and "Forgot password?"; footer links on separate lines (L9) |
 | Header (staff) | Logo mark and avatar on phones; language and install move into the menu below 360 px (L10) |
-| Kitchen | Item on one line, note below it; Accept and Reject stack when labels are long; order-card skeleton; no empty state on error (L3, L8, S4) |
+| Kitchen (tablet) | 2 columns in portrait, 3 in landscape; labels wrap so "Reject" is never cut; 48 px actions; item on one line with the note below; order-card skeleton; no empty state on error (L3, L8, S4) |
 | Waiter / staff | Keep the 2×2 tabs and table grid; table skeleton; error state instead of zeros (S2) |
 | Cashier | Bill cards with full-width pay buttons; skeleton list (S2) |
 | Manager | Compact 2-column stats; skeletons for stats, specials and top dishes (L7, S2, S7) |
@@ -66,10 +73,10 @@ Each phase is its own branch and can be released alone.
 
 | Phase | Content | Done when |
 |-------|---------|-----------|
-| 0 | Playwright phone check (320 and 360 px, en and my): no sideways scroll, no intersecting or clipped text, bars cover nothing, targets sized; slow and failed load checks; audit the screens not yet checked | Check runs and lists today's failures |
+| 0 | Playwright layout check (360 and 320 px, kitchen at 768 and 1024 px, en and my): no sideways scroll, no intersecting or clipped text, bars cover nothing, targets sized; slow and failed load checks; audit the screens not yet checked | Check runs and lists today's failures |
 | 1 | Shared pieces: loading/error/empty components, hook, dialog sheet, tokens, Burmese line height, safe areas | Unit tests pass |
 | 2 | Guest screens (menu, bill, confirmation, rating, take-away) | Phase 0 check passes for guest screens |
-| 3 | Kitchen, waiter, cashier | Same for these; false empty states gone |
+| 3 | Kitchen (tablet), waiter, cashier | Same for these; false empty states gone |
 | 4 | Manager, owner, super admin, sign-in pages | Same for all screens |
 | 5 | Real devices (Android Chrome, iPhone Safari, installed app), accessibility pass, user guide | Checklist signed off |
 
@@ -88,9 +95,40 @@ today, move the error states of S2–S4 ahead of everything else.
 - 44 px targets rather than the 24 px minimum.
 - Bottom sheets instead of centred dialogs on phones.
 
-## Open questions
+## Answers so far
 
-1. Guest cart: collapse to a one-line bar that opens a sheet (proposed), or keep the large bar?
-2. What is the smallest phone to support: 320 px (assumed) or 360 px?
-3. Which matters first: guest screens (proposed) or kitchen and staff?
-4. Is the kitchen used on phones, or mostly tablets?
+| Question | Answer |
+|----------|--------|
+| Smallest phone | 360 px standard, safeguard 320 px |
+| Order of work | Guest screens first |
+| Kitchen device | Tablet |
+| Collapse the cart into one line? | **Still open**, see below |
+
+## Open question: the cart
+
+Today the bottom of the menu always holds the item count, the total and the Place order button
+(130 px). The proposal keeps only **one line** (about 52 px). Tapping it slides up the order, where
+quantities are changed and the order is placed.
+
+```
+Today                        Proposed: closed                 Proposed: after tapping the line
++------------------------+   +------------------------------+   +------------------------------+
+|  menu                  |   |  menu                        |   |  menu (dimmed)               |
+|                        |   |                              |   +------------------------------+
++------------------------+   |                              |   | Your order                 X |
+| (cart) 3 items 36.50 Ks|   |                              |   | Garlic Bread      -  1  +    |
+| [     Place order     ]|   | [3 items · 36.50 Ks  View ▲] |   | Grilled Salmon    -  1  +    |
++------------------------+   +------------------------------+   | Total              36.50 Ks  |
+                                                                | [        Place order       ] |
+                                                                +------------------------------+
+```
+
+Mock-up screenshots at 360 px (a temporary change used only for the pictures; the app is unchanged):
+
+| Today | Proposed, closed | Proposed, open |
+|-------|------------------|----------------|
+| ![Current cart bar](../specs/images/cart-before-360-en.png) | ![One-line cart bar](../specs/images/cart-after-closed-360-en.png) | ![Order sheet](../specs/images/cart-after-open-360-en.png) |
+| ![Current cart bar, Burmese](../specs/images/cart-before-360-my.png) | ![One-line cart bar, Burmese](../specs/images/cart-after-closed-360-my.png) | ![Order sheet, Burmese](../specs/images/cart-after-open-360-my.png) |
+
+The trade-off: more of the menu stays visible, but placing an order takes one more tap. In the real
+build the order list scrolls while the total and Place order stay pinned.

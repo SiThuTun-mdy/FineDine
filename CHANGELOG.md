@@ -13,6 +13,7 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 - A restaurant created by upload stays offline until its owner accepts the invitation.
 - Take-away orders. Guests choose dine in or take away after scanning, get a pick-up number and pay
   at the counter; only then does the kitchen see the order.
+- Take-away guests see the same confirmation and order tracker as dine-in guests, updated live.
 
 ### Security
 

@@ -1,32 +1,26 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import BillCard from "@/components/order/BillCard";
+import OrderStatusCard from "@/components/order/OrderStatusCard";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useRealtimeWithPolling } from "@/hooks/useRealtimeWithPolling";
 import { calculateBill, chargeableOrders, isBillPaid } from "@/lib/bill";
 import { createClient } from "@/lib/supabase/client";
 import {
-  BellRing,
   CheckCircle2,
-  ChefHat,
   CircleX,
-  Clock,
-  Flame,
-  PackageCheck,
   Plus,
   Receipt,
-  Star,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
-import Link from "next/link";
 import { useFormat } from '@/lib/useFormat'
 import { useTranslations } from 'next-intl'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import ErrorState, { StaleNotice } from '@/components/states/ErrorState'
 import { RowsSkeleton } from '@/components/states/Skeletons'
 import { useLoad } from '@/hooks/useLoad'
-import { localizedText, type Translations } from '@restaurant-qr/shared'
+import type { Translations } from '@restaurant-qr/shared'
 
 interface TrackedOrderItem {
   id: string;
@@ -53,50 +47,6 @@ interface OrderTrackerProps {
   orderId?: string;
 }
 
-const STATUS_STEPS = [
-  "PENDING",
-  "ACCEPTED",
-  "PREPARING",
-  "READY",
-  "COMPLETED",
-] as const;
-
-const STATUS_META: Record<
-  string,
-  { icon: typeof Clock; badge: string; iconWrap: string }
-> = {
-  PENDING: {
-    icon: Clock,
-    badge: "bg-yellow-100 text-yellow-800",
-    iconWrap: "bg-yellow-100 text-yellow-700",
-  },
-  ACCEPTED: {
-    icon: ChefHat,
-    badge: "bg-blue-100 text-blue-800",
-    iconWrap: "bg-blue-100 text-blue-700",
-  },
-  PREPARING: {
-    icon: Flame,
-    badge: "bg-orange-100 text-orange-800",
-    iconWrap: "bg-brand-orange/10 text-brand-orange",
-  },
-  READY: {
-    icon: BellRing,
-    badge: "bg-emerald-100 text-emerald-800",
-    iconWrap: "bg-emerald-100 text-emerald-700",
-  },
-  COMPLETED: {
-    icon: PackageCheck,
-    badge: "bg-gray-100 text-gray-800",
-    iconWrap: "bg-gray-100 text-gray-600",
-  },
-  CANCELLED: {
-    icon: CircleX,
-    badge: "bg-red-100 text-red-800",
-    iconWrap: "bg-red-100 text-red-700",
-  },
-};
-
 export default function OrderTracker({
   restaurantId,
   tableId,
@@ -107,9 +57,6 @@ export default function OrderTracker({
 }: OrderTrackerProps) {
   const format = useFormat()
   const t = useTranslations("tracker");
-  const tReceipt = useTranslations("receipt");
-  const tStatus = useTranslations("orderStatus");
-  const tPayment = useTranslations("paymentStatus");
   const [orders, setOrders] = useState<TrackedOrder[]>([]);
   const [taxRate, setTaxRate] = useState<number>(0);
   const supabase = createClient();
@@ -373,133 +320,15 @@ export default function OrderTracker({
             </Card>
           )
         ) : (
-          orders.map((order, idx) => {
-            const meta = STATUS_META[order.status];
-            const StatusIcon = meta.icon;
-            const currentStepIndex = STATUS_STEPS.indexOf(
-              order.status as (typeof STATUS_STEPS)[number],
-            );
-            return (
-              <Card
-                key={order.id}
-                className="overflow-hidden animate-slide-up"
-                style={{
-                  animationDelay: `${idx * 60}ms`,
-                  animationFillMode: "backwards",
-                }}
-              >
-                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`relative flex items-center justify-center h-9 w-9 rounded-full ${meta.iconWrap}`}
-                    >
-                      {order.status === "PREPARING" && (
-                        <span className="absolute inset-0 rounded-full animate-pulse-glow" />
-                      )}
-                      <StatusIcon className="h-4 w-4" />
-                    </div>
-                    <CardTitle className="text-base">
-                      {t("orderNumber", { number: format.number(idx + 1) })} ·{" "}
-                      {format.time(order.created_at)}
-                    </CardTitle>
-                  </div>
-                  <Badge
-                    className={meta.badge}
-                    aria-label={t("statusLabel", { status: tStatus(order.status) })}
-                  >
-                    {tStatus(order.status)}
-                  </Badge>
-                </CardHeader>
-                <CardContent className="p-4 pt-0">
-                  <div className="space-y-1 text-sm mb-4">
-                    {order.order_items.map((item) => (
-                      <div key={item.id} className="flex justify-between gap-3">
-                        <span className="min-w-0 break-words">
-                          {format.number(item.quantity)}x {localizedText(item.menu_item, format.locale).name}
-                        </span>
-                        <span className="shrink-0">
-                          {format.money((item.unit_price * item.quantity))}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  {order.status !== "CANCELLED" ? (
-                    <div
-                      className="flex justify-between max-[359px]:flex-col max-[359px]:gap-2"
-                      role="list"
-                      aria-label={t("progress")}
-                    >
-                      {STATUS_STEPS.map((step, stepIdx) => {
-                        const stepMeta = STATUS_META[step];
-                        const StepIcon = stepMeta.icon;
-                        const isDone = currentStepIndex > stepIdx;
-                        const isCurrent = currentStepIndex === stepIdx;
-                        return (
-                          <div
-                            key={step}
-                            role="listitem"
-                            className="flex min-w-0 flex-1 flex-col items-center gap-1 max-[359px]:flex-row max-[359px]:gap-2"
-                          >
-                            <div className="flex items-center w-full max-[359px]:w-auto">
-                              <div
-                                className={`h-0.5 flex-1 max-[359px]:hidden ${
-                                  stepIdx === 0
-                                    ? "opacity-0"
-                                    : isDone || isCurrent
-                                      ? "bg-brand-blue"
-                                      : "bg-gray-200"
-                                }`}
-                              />
-                              <div
-                                className={`flex items-center justify-center h-7 w-7 shrink-0 rounded-full border-2 transition-colors ${
-                                  isDone
-                                    ? "bg-brand-blue border-brand-blue text-white"
-                                    : isCurrent
-                                      ? "border-brand-orange text-brand-orange bg-white"
-                                      : "border-gray-200 text-gray-300 bg-white"
-                                }`}
-                              >
-                                {isDone ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                ) : (
-                                  <StepIcon className="h-3.5 w-3.5" />
-                                )}
-                              </div>
-                              <div
-                                className={`h-0.5 flex-1 max-[359px]:hidden ${
-                                  stepIdx === STATUS_STEPS.length - 1
-                                    ? "opacity-0"
-                                    : isDone
-                                      ? "bg-brand-blue"
-                                      : "bg-gray-200"
-                                }`}
-                              />
-                            </div>
-                            <span
-                              className={`max-w-full break-words text-center text-[11px] font-medium max-[359px]:text-sm ${
-                                isCurrent
-                                  ? "text-brand-orange"
-                                  : isDone
-                                    ? "text-brand-blue"
-                                    : "text-gray-400"
-                              }`}
-                            >
-                              {tStatus(step)}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 text-sm text-red-700 bg-red-50 rounded-md px-3 py-2">
-                      <CircleX className="h-4 w-4 shrink-0" />
-                      {t("wasCancelled")}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })
+          orders.map((order, idx) => (
+            <OrderStatusCard
+              key={order.id}
+              title={`${t("orderNumber", { number: format.number(idx + 1) })} · ${format.time(order.created_at)}`}
+              status={order.status}
+              items={order.order_items}
+              animationDelayMs={idx * 60}
+            />
+          ))
         )}
 
         {!allPaid && !allCancelled && (
@@ -513,53 +342,7 @@ export default function OrderTracker({
           </Button>
         )}
 
-        {orders.length > 0 && (
-          <Card className="animate-slide-up border-brand-blue/20">
-            <CardContent className="py-4">
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">{tReceipt("subtotal")}</span>
-                  <span>{format.money(bill.subtotal)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">{tReceipt("tax", { rate: format.number(taxRate * 100, 1) })}</span>
-                  <span>{format.money(bill.tax)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-brand-blue pt-2 border-t border-gray-100">
-                  <div className="flex items-center gap-2">
-                    <Receipt className="h-4 w-4 text-gray-400" />
-                    <span>{allPaid ? t("billPaid") : t("billTotal")}</span>
-                  </div>
-                  <span>{format.money(bill.total)}</span>
-                </div>
-              </div>
-              <div className="mt-3 flex justify-end">
-                <Badge
-                  variant={allPaid ? "default" : "outline"}
-                  className={allPaid ? "bg-emerald-600 gap-1" : "gap-1"}
-                >
-                  {allPaid ? (
-                    <CheckCircle2 className="h-3 w-3" />
-                  ) : (
-                    <Clock className="h-3 w-3" />
-                  )}
-                  {tPayment(allPaid ? "PAID" : "UNPAID")}
-                </Badge>
-              </div>
-              {/* {allPaid && orders.length > 0 && (
-                <Link
-                  href={`/order/success/${orders[0].id}`}
-                  className="block mt-3"
-                >
-                  <button className="w-full flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orange/90 text-white font-medium py-2 px-4 rounded-md transition-colors">
-                    <Star className="h-4 w-4" />
-                    View Receipt & Rate Order
-                  </button>
-                </Link>
-              )} */}
-            </CardContent>
-          </Card>
-        )}
+        {orders.length > 0 && <BillCard bill={bill} taxRate={taxRate} payment={allPaid ? "PAID" : "UNPAID"} />}
       </div>
     </div>
   );

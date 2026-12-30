@@ -251,4 +251,30 @@ export const topDishesQuerySchema = z.object({
   monthStart: z.string().datetime(),
 });
 
+const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  }, 'Not a date');
+
+export const REPORT_MAX_DAYS = 366;
+
+export const reportQuerySchema = z
+  .object({
+    from: calendarDate,
+    to: calendarDate,
+    group: z.enum(['day', 'week', 'month']).default('day'),
+  })
+  .refine(
+    ({ from, to }) => {
+      const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+      return days >= 0 && days < REPORT_MAX_DAYS;
+    },
+    { message: 'Invalid report period' }
+  );
+
+export type ReportQuery = z.infer<typeof reportQuerySchema>;
+
 export * from './onboarding';

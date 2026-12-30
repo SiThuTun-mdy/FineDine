@@ -673,6 +673,15 @@ export type Database = {
         }
         Returns: string
       }
+      get_sales_report: {
+        Args: {
+          p_from: string
+          p_group?: string
+          p_restaurant_id: string
+          p_to: string
+        }
+        Returns: Json
+      }
       get_user_profile: {
         Args: never
         Returns: {

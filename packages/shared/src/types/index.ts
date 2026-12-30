@@ -271,3 +271,44 @@ export interface ProcessPaymentResponse {
   payment_id: string;
   total_amount: number;
 }
+
+// ============================================================================
+// REPORT TYPES (get_sales_report)
+// ============================================================================
+
+export interface SalesSummary {
+  grossSales: number;
+  discounts: number;
+  netSales: number;
+  tax: number;
+  received: number;
+  refunds: number;
+  receivedAfterRefunds: number;
+  paidBills: number;
+  averageBill: number;
+}
+
+export interface SoldTotal {
+  name: string;
+  translations?: Translations;
+  quantity: number;
+  amount: number;
+}
+
+export interface OrderTotal {
+  count: number;
+  value: number;
+}
+
+export interface SalesReport {
+  summary: SalesSummary;
+  trend: { period: string; paidBills: number; netSales: number; received: number; refunds: number }[];
+  orderTypes: { orderType: 'DINE_IN' | 'TAKEAWAY'; paidBills: number; netSales: number }[];
+  paymentMethods: { method: PaymentMethod; paidBills: number; received: number; refunds: number }[];
+  items: (SoldTotal & { menuItemId: string })[];
+  categories: (SoldTotal & { categoryId: string })[];
+  tables: { tableId: string; tableNumber: number; paidBills: number; netSales: number; averageMinutes: number | null }[];
+  hours: { hour: number; orders: number }[];
+  weekdays: { weekday: number; orders: number }[];
+  attention: { cancelled: OrderTotal; servedUnpaid: OrderTotal; cancelledPaid: OrderTotal };
+}

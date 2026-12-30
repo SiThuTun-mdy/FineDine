@@ -9,6 +9,7 @@ This document tracks all implementation workflows for the Restaurant QR Order Sy
 | 1 | [Test Infrastructure](workflows/plan-1.md) | ✅ Done | Jest, Playwright, RLS test harness |
 | 2 | [DB Schema Verification & Storage](workflows/plan-2.md) | ✅ Done | Schema verification, RLS tests, storage buckets, QR generation |
 | 3 | [Kitchen Dashboard](workflows/plan-3.md) | ✅ Done | API route handler, order service, polling hook, dark theme |
+| – | [Sales Reports](workflows/reports.md) | ✅ Done | Owner and manager reports, Excel export for owners |
 
 ## Workflow Relationships
 
@@ -28,6 +29,7 @@ graph TD
     W2 --> W6
     W2 --> W7
     W2 --> W8
+    W2 --> R[Sales Reports]
 
     W3 -.-> W5
     W3 -.-> W6
@@ -35,6 +37,7 @@ graph TD
     style W1 fill:#c8e6c9
     style W2 fill:#c8e6c9
     style W3 fill:#c8e6c9
+    style R fill:#c8e6c9
 ```
 
 ## Dependency Chain
@@ -43,5 +46,5 @@ All workflows depend on **Workflow 1 (Test Infrastructure)** being complete firs
 
 ## Status Summary
 
-- **Completed:** Workflows 1–3 (test infrastructure, schema verification, kitchen dashboard)
+- **Completed:** Workflows 1–3 (test infrastructure, schema verification, kitchen dashboard) and Sales Reports
 - **Pending:** Workflows 4–8 (customer ordering, staff, payments, owner, management)

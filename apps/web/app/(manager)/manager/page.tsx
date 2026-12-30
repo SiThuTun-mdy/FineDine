@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { OrderDetail } from '@/lib/services/orderDetailService';
 import TopDishesCard from './TopDishesCard';
+import ReportsLink from '@/components/reports/ReportsLink';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import SoldOutCard from '@/components/menu/SoldOutCard';
 import { useFormat } from '@/lib/useFormat'
@@ -195,13 +196,16 @@ export default function ManagerDashboard() {
       {/* Header */}
       <div className="bg-brand-blue">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center justify-center h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white/10 text-white shrink-0">
               <BarChart3 className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-white">{tr('managerDashboard')}</h1>
               <p className="text-sm text-white/60 mt-0.5">{tr('performanceToday')}</p>
+            </div>
+            <div className="ml-auto">
+              <ReportsLink href="/manager/reports" />
             </div>
           </div>
         </div>

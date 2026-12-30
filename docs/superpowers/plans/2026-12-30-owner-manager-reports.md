@@ -1,7 +1,8 @@
 # Reports for owner and manager
 
-Status: proposed, not started. Branch `feature/reports`, based on `main` at `2b35078`.
-Research was read-only, from the code and migrations. No database was queried.
+Status: done on `feature/reports`, not merged or deployed. See `docs/workflows/reports.md` and
+`docs/test-result/reports/README.md`. Built on `development` at `1de6922`, with the recommended
+answer to each decision below. The research that follows was done before building, on `2b35078`.
 
 ## Request
 

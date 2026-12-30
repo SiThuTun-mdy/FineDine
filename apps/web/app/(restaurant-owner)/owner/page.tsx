@@ -20,6 +20,7 @@ import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
 import SoldOutCard from '@/components/menu/SoldOutCard';
 import Image from 'next/image';
 import TableManagementTab from './TableManagementTab';
+import ReportsLink from '@/components/reports/ReportsLink';
 import StaffManagementTab from './StaffManagementTab';
 import { useFormat } from '@/lib/useFormat'
 import DefaultLanguageSetting from './DefaultLanguageSetting'
@@ -218,6 +219,7 @@ export default function OwnerDashboard() {
               </div>
             </div>
             <div className="flex flex-col items-start sm:items-end gap-1">
+              <ReportsLink href="/owner/reports" />
               <label className="inline-flex">
                 <input
                   type="file"

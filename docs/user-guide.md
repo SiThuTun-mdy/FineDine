@@ -322,7 +322,7 @@ The manager dashboard provides:
 | Monitor orders | View all active orders with real-time status updates |
 | Manage tables | Update table status, view table history |
 | View staff | See the staff list and their assigned roles |
-| Daily reports | Access daily sales summaries and performance metrics |
+| Reports | Tap **Reports** at the top of the dashboard (6.4) |
 
 ### Sold out dishes
 
@@ -332,11 +332,8 @@ does not switch back by itself. Owners have the same card.
 
 ### 6.4 Reports
 
-The manager can view:
-
-- **Daily sales summary**: Total revenue, order count, average order value.
-- **Popular items**: Most ordered items, peak ordering times.
-- **Table turnover**: Average dining duration, table utilization rates.
+Tap **Reports** at the top of the Manager Dashboard. Managers see the same figures as owners
+(see 7.6) but cannot download them.
 
 ---
 
@@ -401,12 +398,26 @@ The manager can view:
 | **Business hours** | Operating hours per day of the week |
 | **Logo** | Upload your restaurant logo — displayed on the customer menu and QR codes |
 
-### 7.6 Reports & Analytics
+### 7.6 Reports
 
-- **Sales reports**: Daily, weekly, and monthly revenue summaries.
-- **Popular items**: Ranked list of most-ordered items.
-- **Peak hours**: Identify busy periods for staff scheduling.
-- **Export data**: Download reports as CSV for external analysis.
+Tap **Reports** at the top of the Owner Dashboard. Choose Today, Yesterday, This week, Last week,
+This month, Last month or your own dates (up to 366 days), and group the sales by day, week or month.
+
+| Section | What it shows |
+|---------|---------------|
+| **Summary** | Net sales before tax, money received, paid bills, average bill, gross sales, discounts, tax, refunds |
+| **Sales over time** | Net sales for each day, week or month |
+| **Dine-in and take-away**, **Payment methods** | The split between them |
+| **Items sold**, **Categories** | Quantity and amount, before tax and discount |
+| **Tables** | Paid bills, net sales and average minutes from first order to payment |
+| **Needs attention** | Cancelled orders, served but unpaid orders, and paid orders cancelled without a refund |
+| **Peak hours**, **Busy days** | Orders by the time they were placed |
+
+- Sales are counted on the day the money was taken, in Myanmar time. A refund is counted on the day
+  it was made, so earlier days do not change.
+- These figures can differ from the dashboard cards, which count today's served orders without tax
+  (manager) or all money ever received (owner).
+- **Download Excel** (owners only) saves the report for the chosen dates in the current language.
 
 ---
 

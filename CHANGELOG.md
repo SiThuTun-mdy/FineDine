@@ -4,6 +4,11 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 
 ## Unreleased
 
+### Changed
+
+- The guest menu is back to its earlier card layout, with the header that stays at the top and the
+  order footer with Place Order. "Back to menu" shrinks the footer to one line.
+
 ### Added
 
 - Super admins can create or update a restaurant from one Excel workbook: details, categories, menu
@@ -14,6 +19,8 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 - Take-away orders. Guests choose dine in or take away after scanning, get a pick-up number and pay
   at the counter; only then does the kitchen see the order.
 - Take-away guests see the same confirmation and order tracker as dine-in guests, updated live.
+- Sold out. Managers and owners can mark a dish sold out: guests still see it on the menu but cannot
+  order it.
 
 ### Security
 

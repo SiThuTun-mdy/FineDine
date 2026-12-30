@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import MenuManagementTab from './MenuManagementTab';
 import TodaysSpecialsCard from '@/components/menu/TodaysSpecialsCard';
+import SoldOutCard from '@/components/menu/SoldOutCard';
 import Image from 'next/image';
 import TableManagementTab from './TableManagementTab';
 import StaffManagementTab from './StaffManagementTab';
@@ -343,6 +344,7 @@ export default function OwnerDashboard() {
                 {restaurant && (
                   <DefaultLanguageSetting restaurantId={restaurantId} initialLocale={restaurant.default_locale ?? 'en'} />
                 )}
+                <SoldOutCard restaurantId={restaurantId} />
                 <TodaysSpecialsCard restaurantId={restaurantId} />
                 <MenuManagementTab restaurantId={restaurantId} />
               </>

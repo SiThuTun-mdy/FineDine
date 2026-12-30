@@ -16,6 +16,10 @@
         "REFUNDED": "REFUNDED"
     },
     "menu": {
+        "soldOut": "Sold out",
+        "remove": "Remove",
+        "removeItem": "Remove {name}",
+        "soldOutInCart": "Some dishes have sold out. Remove them to place your order.",
         "notFoundTitle": "Restaurant not found",
         "notFoundBody": "This restaurant may be inactive",
         "table": "Table {number}",
@@ -31,13 +35,11 @@
         "placing": "Placing Order...",
         "placeOrder": "Place Order",
         "viewOrder": "View order",
-        "yourOrder": "Your order",
         "backToMenu": "Back to menu",
         "total": "Total",
         "decrease": "One less {name}",
         "increase": "One more {name}",
         "categories": "Menu categories",
-        "close": "Close",
         "takeaway": "Take away",
         "namePlaceholder": "Your name (optional)"
     },
@@ -94,6 +96,12 @@
         "stars": "{label}: {count} of 5 stars"
     },
     "app": {
+        "soldOutTitle": "Sold out dishes",
+        "soldOutHint": "Guests still see a sold-out dish but cannot order it.",
+        "soldOutCount": "{count} sold out",
+        "markSoldOut": "Mark sold out",
+        "soldOut": "Sold out",
+        "soldOutFor": "Sold out: {name}",
         "staffDashboard": "Staff Dashboard",
         "tablesOccupied": "{occupied} of {total} tables occupied",
         "releaseFailed": "Failed to release table",

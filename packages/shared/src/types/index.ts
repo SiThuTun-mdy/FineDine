@@ -91,6 +91,7 @@ export interface MenuItem {
   price: number;
   image_url: string | null;
   is_available: boolean;
+  is_sold_out: boolean;
   sort_order: number;
   special_date?: string | null;
   translations?: Translations;

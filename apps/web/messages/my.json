@@ -16,6 +16,10 @@
         "REFUNDED": "ငွေပြန်အမ်းပြီး"
     },
     "menu": {
+        "soldOut": "ကုန်သွားပြီ",
+        "remove": "ဖယ်မည်",
+        "removeItem": "{name} ကို ဖယ်မည်",
+        "soldOutInCart": "ဟင်းလျာအချို့ ကုန်သွားပါပြီ။ အော်ဒါတင်ရန် ၎င်းတို့ကို ဖယ်ပါ။",
         "notFoundTitle": "စားသောက်ဆိုင် မတွေ့ပါ",
         "notFoundBody": "ဤဆိုင်ကို ယာယီပိတ်ထားနိုင်ပါသည်",
         "table": "စားပွဲ {number}",
@@ -31,13 +35,11 @@
         "placing": "အော်ဒါတင်နေသည်...",
         "placeOrder": "အော်ဒါတင်မည်",
         "viewOrder": "အော်ဒါကြည့်မည်",
-        "yourOrder": "သင့်အော်ဒါ",
         "backToMenu": "မီနူးသို့ ပြန်သွားမည်",
         "total": "စုစုပေါင်း",
         "decrease": "{name} တစ်ခု လျှော့မည်",
         "increase": "{name} တစ်ခု ထပ်ထည့်မည်",
         "categories": "မီနူး အမျိုးအစားများ",
-        "close": "ပိတ်မည်",
         "takeaway": "ပါဆယ်",
         "namePlaceholder": "သင့်အမည် (မဖြည့်လည်းရ)"
     },
@@ -94,6 +96,12 @@
         "stars": "{label}: ကြယ် ၅ ပွင့်တွင် {count} ပွင့်"
     },
     "app": {
+        "soldOutTitle": "ကုန်သွားသော ဟင်းလျာများ",
+        "soldOutHint": "ကုန်သွားသော ဟင်းလျာကို ဧည့်သည်များ မြင်ရသော်လည်း မှာ၍မရပါ။",
+        "soldOutCount": "{count} ခု ကုန်",
+        "markSoldOut": "ကုန်ပြီဟု သတ်မှတ်မည်",
+        "soldOut": "ကုန်သွားပြီ",
+        "soldOutFor": "ကုန်သွားပြီ - {name}",
         "staffDashboard": "ဝန်ထမ်း ဒက်ရှ်ဘုတ်",
         "tablesOccupied": "စားပွဲ {total} ခုတွင် {occupied} ခု အသုံးပြုနေသည်",
         "releaseFailed": "စားပွဲ ပြန်လွှတ်၍မရပါ",

@@ -1,13 +1,12 @@
 'use client'
 
 import Image from 'next/image'
-import { Plus, UtensilsCrossed } from 'lucide-react'
+import { Minus, Plus, UtensilsCrossed } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { localizedText } from '@restaurant-qr/shared'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Card, CardContent } from '@/components/ui/card'
 import { useFormat } from '@/lib/useFormat'
-import QuantityStepper from './QuantityStepper'
 import type { CartItem, MenuItem } from './types'
 
 interface Props {
@@ -18,46 +17,85 @@ interface Props {
     onRemark: (remark: string) => void
 }
 
+// The buttons look small; the invisible ::after keeps them easy to tap
+const STEP = 'relative h-7 w-7 min-h-0 min-w-0 rounded-full p-0 after:absolute after:-inset-y-2 after:-inset-x-[3px]'
+const PILL = 'relative h-7 min-h-0 min-w-0 rounded-full px-3 py-0 text-xs after:absolute after:-inset-y-2 after:inset-x-0'
+
+/** One dish as a card: picture on the left, name, price and controls beside it. */
 export default function MenuItemRow({ item, cartItem, onAdd, onQuantity, onRemark }: Props) {
     const t = useTranslations('menu')
     const format = useFormat()
     const text = localizedText(item, format.locale)
+    const soldOut = item.is_sold_out
 
     return (
-        <li className="py-3">
-            <div className="flex gap-3">
-                <div className="min-w-0 flex-1">
-                    <h3 className="break-words font-medium">{text.name}</h3>
-                    {text.description && <p className="mt-0.5 line-clamp-2 text-sm text-gray-500">{text.description}</p>}
-                    <p className="mt-1 font-bold text-brand-blue">{format.money(item.price)}</p>
-                </div>
-                {item.image_url ? (
-                    <Image src={item.image_url} alt="" width={88} height={88} className="h-[88px] w-[88px] shrink-0 rounded-lg object-cover" />
-                ) : (
-                    <div className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-lg bg-brand-blue/5 text-brand-blue/30">
-                        <UtensilsCrossed aria-hidden="true" className="h-7 w-7" />
+        <li>
+            <Card className="h-full overflow-hidden transition-shadow hover:shadow-md">
+                <CardContent className="p-3">
+                    <div className="flex gap-3">
+                        {item.image_url ? (
+                            <Image
+                                src={item.image_url}
+                                alt={text.name}
+                                width={64}
+                                height={64}
+                                className={`h-16 w-16 shrink-0 rounded-lg object-cover ${soldOut ? 'opacity-50 grayscale' : ''}`}
+                            />
+                        ) : (
+                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-brand-blue/5 text-brand-blue/30">
+                                <UtensilsCrossed aria-hidden="true" className="h-6 w-6" />
+                            </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                            <h3 className="break-words text-sm font-medium">{text.name}</h3>
+                            <p className="line-clamp-1 text-xs text-gray-500">{text.description}</p>
+                            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                                <span className={`text-sm font-bold ${soldOut ? 'text-gray-500' : 'text-brand-blue'}`}>
+                                    {format.money(item.price)}
+                                </span>
+                                {/* A sold-out dish has no Add button. One already in the order can only be taken out. */}
+                                {soldOut ? (
+                                    <span className="flex flex-wrap items-center justify-end gap-2">
+                                        <span className="rounded-full bg-red-100 px-2 text-xs font-semibold leading-6 text-red-700">
+                                            {t('soldOut')}
+                                        </span>
+                                        {cartItem && (
+                                            <Button variant="outline" className={PILL} aria-label={t('removeItem', { name: text.name })} onClick={() => onQuantity(-cartItem.quantity)}>
+                                                {t('remove')}
+                                            </Button>
+                                        )}
+                                    </span>
+                                ) : cartItem ? (
+                                    <div className="flex items-center gap-1.5">
+                                        <Button variant="outline" className={STEP} aria-label={t('decrease', { name: text.name })} onClick={() => onQuantity(-1)}>
+                                            <Minus aria-hidden="true" className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <span className="min-w-5 text-center text-sm font-medium">{format.number(cartItem.quantity)}</span>
+                                        <Button variant="outline" className={STEP} aria-label={t('increase', { name: text.name })} onClick={() => onQuantity(1)}>
+                                            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <Button className={`${PILL} bg-brand-orange hover:bg-brand-orange/90`} onClick={onAdd}>
+                                        <Plus aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
+                                        {t('add')}
+                                    </Button>
+                                )}
+                            </div>
+                            {cartItem && !soldOut && (
+                                <input
+                                    type="text"
+                                    placeholder={t('instructionsPlaceholder')}
+                                    value={cartItem.special_instructions}
+                                    onChange={(e) => onRemark(e.target.value)}
+                                    className="mt-2 min-h-[36px] w-full rounded border px-2 py-1.5 text-xs"
+                                    aria-label={t('instructionsLabel', { name: text.name })}
+                                />
+                            )}
+                        </div>
                     </div>
-                )}
-            </div>
-            <div className="mt-2 flex justify-end">
-                {cartItem ? (
-                    <QuantityStepper name={text.name} quantity={cartItem.quantity} onChange={onQuantity} />
-                ) : (
-                    <Button className="rounded-full bg-brand-orange px-5 hover:bg-brand-orange/90" onClick={onAdd}>
-                        <Plus aria-hidden="true" className="mr-1 h-4 w-4" />
-                        {t('add')}
-                    </Button>
-                )}
-            </div>
-            {cartItem && (
-                <Input
-                    className="mt-2"
-                    placeholder={t('instructionsPlaceholder')}
-                    value={cartItem.special_instructions}
-                    onChange={(e) => onRemark(e.target.value)}
-                    aria-label={t('instructionsLabel', { name: text.name })}
-                />
-            )}
+                </CardContent>
+            </Card>
         </li>
     )
 }

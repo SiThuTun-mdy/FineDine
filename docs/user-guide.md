@@ -98,17 +98,20 @@ If the page says **This reset link is invalid or has expired**, tap **Request a 
 
 - **Categories**: Tap a category tab (e.g., "Appetizers", "Main Course", "Desserts") to filter items.
 - **Item details**: Each item shows its name, description, price, and photo.
-- **Availability**: Unavailable items are greyed out and cannot be ordered.
+- **Sold out**: A sold-out dish stays on the menu, greyed and labelled, but cannot be ordered. If a
+  dish sells out while it is in your order, remove it to place the rest.
+- **Unavailable**: Dishes the restaurant has turned off are not shown.
 - **Scroll** through the full menu at your own pace — there is no rush.
 
 ### 2.3 Placing an Order
 
 1. Tap the **+** button on any item to add it to your cart.
 2. Adjust quantities using the **+** and **−** buttons.
-3. Tap **Special Instructions** on any item to add notes (e.g., "no onions", "extra spicy").
-4. When ready, tap **Review Order** at the bottom of the screen.
-5. Confirm your items, quantities, and any special instructions.
-6. Tap **Place Order** to send it to the kitchen.
+3. Type any notes in the box under the dish (e.g., "no onions", "extra spicy").
+4. Tap **Place Order** at the bottom of the screen to send it to the kitchen.
+
+To see more of the menu first, tap **Back to menu**: the order shrinks to one line. Tap that line to
+open it again.
 
 > **Want more?** Tap **Order more** on the tracking screen. Every order from your table goes on the same bill until it is paid, and each one is tracked separately.
 
@@ -320,6 +323,12 @@ The manager dashboard provides:
 | Manage tables | Update table status, view table history |
 | View staff | See the staff list and their assigned roles |
 | Daily reports | Access daily sales summaries and performance metrics |
+
+### Sold out dishes
+
+In the **Sold out dishes** card, tap **Mark sold out** beside a dish. Guests still see it but cannot
+order it; orders already placed are not changed. Tap **Sold out** again to put it back on sale. It
+does not switch back by itself. Owners have the same card.
 
 ### 6.4 Reports
 

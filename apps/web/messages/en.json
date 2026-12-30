@@ -35,13 +35,11 @@
         "placing": "Placing Order...",
         "placeOrder": "Place Order",
         "viewOrder": "View order",
-        "yourOrder": "Your order",
         "backToMenu": "Back to menu",
         "total": "Total",
         "decrease": "One less {name}",
         "increase": "One more {name}",
         "categories": "Menu categories",
-        "close": "Close",
         "takeaway": "Take away",
         "namePlaceholder": "Your name (optional)"
     },

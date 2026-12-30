@@ -4,6 +4,11 @@ Notable changes to FineDine. The format follows [Keep a Changelog](https://keepa
 
 ## Unreleased
 
+### Changed
+
+- The guest menu is back to its earlier card layout, with the header that stays at the top and the
+  order footer with Place Order. "Back to menu" shrinks the footer to one line.
+
 ### Added
 
 - Super admins can create or update a restaurant from one Excel workbook: details, categories, menu

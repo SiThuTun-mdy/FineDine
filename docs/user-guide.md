@@ -107,10 +107,11 @@ If the page says **This reset link is invalid or has expired**, tap **Request a 
 
 1. Tap the **+** button on any item to add it to your cart.
 2. Adjust quantities using the **+** and **−** buttons.
-3. Tap **Special Instructions** on any item to add notes (e.g., "no onions", "extra spicy").
-4. When ready, tap **Review Order** at the bottom of the screen.
-5. Confirm your items, quantities, and any special instructions.
-6. Tap **Place Order** to send it to the kitchen.
+3. Type any notes in the box under the dish (e.g., "no onions", "extra spicy").
+4. Tap **Place Order** at the bottom of the screen to send it to the kitchen.
+
+To see more of the menu first, tap **Back to menu**: the order shrinks to one line. Tap that line to
+open it again.
 
 > **Want more?** Tap **Order more** on the tracking screen. Every order from your table goes on the same bill until it is paid, and each one is tracked separately.
 

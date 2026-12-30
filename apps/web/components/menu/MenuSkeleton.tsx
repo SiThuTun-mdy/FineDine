@@ -10,18 +10,18 @@ export default function MenuSkeleton() {
             </div>
             <div className="flex gap-2 px-4 py-2">
                 {[0, 1, 2].map((i) => (
-                    <Skeleton key={i} className="h-11 w-24 rounded-full" />
+                    <Skeleton key={i} className="h-7 w-20 rounded-full" />
                 ))}
             </div>
-            <div className="space-y-5 px-4 py-4">
+            <div className="space-y-3 px-4 py-6">
                 {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="flex gap-3">
+                    <div key={i} className="flex gap-3 rounded-lg border bg-white p-3">
+                        <Skeleton className="h-16 w-16 shrink-0" />
                         <div className="flex-1 space-y-2">
-                            <Skeleton className="h-5 w-3/4" />
-                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-3/4" />
+                            <Skeleton className="h-3 w-full" />
                             <Skeleton className="h-4 w-1/4" />
                         </div>
-                        <Skeleton className="h-[88px] w-[88px]" />
                     </div>
                 ))}
             </div>

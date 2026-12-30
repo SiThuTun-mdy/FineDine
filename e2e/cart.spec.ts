@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { RESTAURANT, addDish, database, dish, openMenu, orderAndConfirm, resetRestaurant, useLanguage } from './support/app'
+import { RESTAURANT, addDish, database, dish, fewer, openMenu, orderAndConfirm, resetRestaurant, useLanguage } from './support/app'
 
-// The one-line cart bar and the order sheet
+// The order footer and the one line it shrinks to
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 
@@ -11,64 +11,43 @@ test.beforeEach(async ({ page }) => {
     await openMenu(page)
 })
 
-const sheet = /\/1$/
+test('the footer shows the count, the total and Place Order', async ({ page }) => {
+    const footer = page.locator('#cart-footer')
+    await expect(footer).toHaveCount(0)
+    await addDish(page, 'Garlic Bread')
 
-test('the bar is one line with the count and total', async ({ page }) => {
+    await expect(footer).toContainText('1 items')
+    await expect(footer).toContainText('6.50 Ks')
+    await expect(footer.getByRole('button', { name: 'Place Order' })).toBeVisible()
     await expect(page.locator('#cart-bar')).toHaveCount(0)
-    await addDish(page, 'Garlic Bread')
-
-    const bar = page.locator('#cart-bar')
-    await expect(bar).toContainText('1 items · 6.50 Ks')
-    await expect(bar.locator('svg.lucide-shopping-cart')).toBeVisible()
-    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
 })
 
-test('Back to menu, the X and the phone Back button all keep the order', async ({ page }) => {
-    await addDish(page, 'Garlic Bread')
-    const dialog = page.getByRole('dialog')
-    const closers = [
-        () => dialog.getByRole('button', { name: 'Back to menu' }).click(),
-        () => dialog.getByRole('button', { name: 'Close' }).click(),
-        () => page.goBack(),
-        async () => {
-            // The dialog starts listening for outside taps a moment after it opens: let it finish sliding in
-            await dialog.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)))
-            await page.mouse.click(180, 20)
-        },
-    ]
-    for (const close of closers) {
-        await page.locator('#cart-bar').click()
-        await expect(dialog).toBeVisible()
-        await close()
-        await expect(dialog).toBeHidden()
-        await expect(page).toHaveURL(sheet)
-        await expect(page.locator('#cart-bar')).toContainText('1 items')
-    }
-})
-
-test('a remark edited in the sheet is the one that is ordered', async ({ page }) => {
+test('Back to menu shrinks the footer to one line, which opens it again', async ({ page }) => {
     await addDish(page, 'Garlic Bread')
     await dish(page, 'Garlic Bread').getByRole('textbox').fill('no butter')
-    await page.locator('#cart-bar').click()
-    const remark = page.getByRole('dialog').getByRole('textbox')
-    await expect(remark).toHaveValue('no butter')
-    await remark.fill('extra butter')
     await page.getByRole('button', { name: 'Back to menu' }).click()
-    await expect(dish(page, 'Garlic Bread').getByRole('textbox')).toHaveValue('extra butter')
 
-    const orderId = await orderAndConfirm(page)
-    const { data } = await database().from('order_items').select('special_instructions').eq('order_id', orderId)
-    expect(data).toEqual([{ special_instructions: 'extra butter' }])
+    const bar = page.locator('#cart-bar')
+    await expect(page.locator('#cart-footer')).toHaveCount(0)
+    await expect(bar).toContainText('1 items · 6.50 Ks')
+    expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(60)
+
+    // It stays small while more dishes are chosen
+    await addDish(page, 'Grilled Salmon')
+    await expect(bar).toContainText('2 items')
+    await bar.click()
+    await expect(page.locator('#cart-footer')).toContainText('2 items')
+    await expect(dish(page, 'Garlic Bread').getByRole('textbox')).toHaveValue('no butter')
 })
 
-test('removing the last dish closes the sheet', async ({ page }) => {
+test('removing the last dish removes the footer, and the next order starts with it open', async ({ page }) => {
     await addDish(page, 'Garlic Bread')
-    await page.locator('#cart-bar').click()
-    await page.getByRole('dialog').locator('button:has(svg.lucide-minus)').click()
-
-    await expect(page.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: 'Back to menu' }).click()
+    await fewer(dish(page, 'Garlic Bread'))
     await expect(page.locator('#cart-bar')).toHaveCount(0)
-    await expect(page).toHaveURL(sheet)
+
+    await addDish(page, 'Garlic Bread')
+    await expect(page.locator('#cart-footer')).toBeVisible()
 })
 
 test('after ordering, Back returns to the menu and nothing is ordered twice', async ({ page }) => {

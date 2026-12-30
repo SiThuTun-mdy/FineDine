@@ -39,25 +39,21 @@ for (const locale of ['en', 'my'] as const) {
             await dish(page, 'Garlic Bread').locator('button:has(svg.lucide-plus)').click()
             await dish(page, 'Garlic Bread').getByRole('textbox').fill('no butter')
             await dish(page, 'Grilled Salmon').locator('button:has(svg.lucide-plus)').click()
-            await expectCleanLayout(page, 'take-away menu with dishes')
+            await expectCleanLayout(page, 'take-away menu with dishes', 24)
 
-            const sheet = page.getByRole('dialog')
-            const name = sheet.getByRole('textbox', { name: /Your name|သင့်အမည်/ })
-            await page.locator('#cart-bar').click()
+            const footer = page.locator('#cart-footer')
+            const name = footer.getByRole('textbox', { name: /Your name|သင့်အမည်/ })
             await name.fill('Aye')
-            await sheet.getByRole('textbox').nth(1).fill('sauce on the side')
-            await page.waitForTimeout(400)
-            await expectCleanLayout(page, 'take-away order sheet')
-            // Even on the smallest phone, a dish and its remark stay in view beside the name field
-            expect((await sheet.getByRole('list').boundingBox())!.height).toBeGreaterThanOrEqual(110)
+            await dish(page, 'Grilled Salmon').getByRole('textbox').fill('sauce on the side')
+            await expectCleanLayout(page, 'take-away order footer', 24)
 
-            // Back to menu keeps the name and both remarks
-            await sheet.getByRole('button', { name: /^(Back to menu|မီနူးသို့ ပြန်သွားမည်)$/ }).click()
-            await expect(sheet).toBeHidden()
+            // Back to menu shrinks the footer and keeps the name and both remarks
+            await footer.getByRole('button', { name: /^(Back to menu|မီနူးသို့ ပြန်သွားမည်)$/ }).click()
+            await expect(footer).toHaveCount(0)
             await expect(dish(page, 'Grilled Salmon').getByRole('textbox')).toHaveValue('sauce on the side')
             await page.locator('#cart-bar').click()
             await expect(name).toHaveValue('Aye')
-            await sheet.getByRole('button', { name: /^(Place Order|အော်ဒါတင်မည်)$/ }).click()
+            await footer.getByRole('button', { name: /^(Place Order|အော်ဒါတင်မည်)$/ }).click()
             await page.waitForURL('**/order/takeaway/**')
             const orderId = page.url().split('/').pop() as string
             // The same confirmation screen as dine-in, then the same tracker
@@ -112,8 +108,7 @@ test('a paid take-away order that is cancelled shows the refund to guest and cas
     await page.setViewportSize(size)
     await page.goto(`/${RESTAURANT}/takeaway`)
     await dish(page, 'Garlic Bread').locator('button:has(svg.lucide-plus)').click()
-    await page.locator('#cart-bar').click()
-    await page.getByRole('dialog').getByRole('button', { name: 'အော်ဒါတင်မည်' }).click()
+    await page.getByRole('button', { name: 'အော်ဒါတင်မည်' }).click()
     await page.waitForURL('**/order/takeaway/**')
     const orderId = page.url().split('/').pop() as string
     const db = database()
@@ -137,7 +132,6 @@ test('a take-away status that cannot load says so, and recovers', async ({ page 
     await page.routeWebSocket(/realtime/, () => {})
     await page.goto(`/${RESTAURANT}/takeaway`)
     await addDish(page, 'Garlic Bread')
-    await page.locator('#cart-bar').click()
     await page.getByRole('button', { name: 'Place Order' }).click()
     await page.waitForURL('**/order/takeaway/**')
 
@@ -156,7 +150,6 @@ test('the take-away tracker follows each change live, like dine-in', async ({ pa
     await useLanguage(page, 'en')
     await page.goto(`/${RESTAURANT}/takeaway`)
     await addDish(page, 'Garlic Bread')
-    await page.locator('#cart-bar').click()
     await page.getByRole('button', { name: 'Place Order' }).click()
     await page.waitForURL('**/order/takeaway/**')
     const orderId = page.url().split('/').pop() as string
@@ -180,7 +173,6 @@ test('a cancelled take-away order shows the cancelled screen live', async ({ pag
     await useLanguage(page, 'en')
     await page.goto(`/${RESTAURANT}/takeaway`)
     await addDish(page, 'Garlic Bread')
-    await page.locator('#cart-bar').click()
     await page.getByRole('button', { name: 'Place Order' }).click()
     await page.waitForURL('**/order/takeaway/**')
     await expect(page.locator('#pickup-number')).toBeVisible()
@@ -196,7 +188,6 @@ test('the dine-in tracker still follows each change live', async ({ page }) => {
     await useLanguage(page, 'en')
     await openMenu(page)
     await addDish(page, 'Garlic Bread')
-    await page.locator('#cart-bar').click()
     await page.getByRole('button', { name: 'Place Order' }).click()
     await page.waitForURL('**/order/confirmation/**')
     const orderId = page.url().split('/').pop() as string

@@ -35,13 +35,11 @@
         "placing": "အော်ဒါတင်နေသည်...",
         "placeOrder": "အော်ဒါတင်မည်",
         "viewOrder": "အော်ဒါကြည့်မည်",
-        "yourOrder": "သင့်အော်ဒါ",
         "backToMenu": "မီနူးသို့ ပြန်သွားမည်",
         "total": "စုစုပေါင်း",
         "decrease": "{name} တစ်ခု လျှော့မည်",
         "increase": "{name} တစ်ခု ထပ်ထည့်မည်",
         "categories": "မီနူး အမျိုးအစားများ",
-        "close": "ပိတ်မည်",
         "takeaway": "ပါဆယ်",
         "namePlaceholder": "သင့်အမည် (မဖြည့်လည်းရ)"
     },

@@ -229,8 +229,8 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
         }
         setSubmitting(false);
       } else {
-        // As for dine-in: replace the open cart's history entry and stay busy until gone
-        router.replace(`/order/takeaway/${data}`);
+        // As for dine-in: stay busy until this page is gone
+        router.push(`/order/takeaway/${data}`);
       }
       return;
     }
@@ -264,9 +264,8 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
         setErrorMessage(format.locale === 'en' ? error.message : t('orderFailed'));
       }
     } else {
-      // Replaces the history entry the open cart added, so Back returns to the menu. The button
-      // stays busy until this page is gone, so the order cannot be sent twice.
-      router.replace(`/order/confirmation/${data}`);
+      // The button stays busy until this page is gone, so the order cannot be sent twice.
+      router.push(`/order/confirmation/${data}`);
       return;
     }
 
@@ -411,8 +410,6 @@ export default function CustomerMenu({ restaurantId, tableNumber }: { restaurant
         total={getCartTotal()}
         submitting={submitting}
         errorMessage={errorMessage}
-        onQuantity={updateQuantity}
-        onRemark={updateSpecialInstructions}
         onPlaceOrder={placeOrder}
         customerName={takeaway ? customerName : undefined}
         onCustomerName={setCustomerName}

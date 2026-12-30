@@ -11,10 +11,16 @@ from `161f90b`, the last `main` before that work.
 - Sticky header with the cart count, with the category shortcuts under it.
 - Original button, shortcut and spacing sizes. The small buttons keep a larger invisible tap area.
 
+## Order footer
+
+The tall footer is back, with "Back to menu" added:
+
+- It shows the count, total, the name field for take-away, "Place Order" and "Back to menu".
+- "Back to menu" shrinks it to one line so the dishes can be browsed. Tapping the line opens it again.
+- The footer does not list the dishes; they and their remarks are edited on the cards.
+
 ## Kept from later work
 
-- The one-line cart bar and order sheet with "Back to menu". The original had a tall fixed footer
-  with "Place Order". The bar was designed separately and is not part of the menu list layout.
 - Take-away, the dine in / take away choice, live status, remarks, Sold out, loading and error states.
 
 ## Choices where old layout and new features met
@@ -31,7 +37,7 @@ Other guest screens (tracker, confirmation, payment) are unchanged.
 |---|---|
 | Build, type check, lint | passed |
 | Unit, database, API and access-rule tests | 424 of 424 |
-| Browser tests | 57 of 57, including 10 guest regression checks |
+| Browser tests | 56 of 56, including 10 guest regression checks |
 
 The menu layout checks now accept targets from 24 px, because the original buttons are about 28 px,
 and check that Add still takes a tap just above its visible edge.
@@ -39,7 +45,8 @@ and check that Add still takes a tap just above its visible edge.
 ## Screenshots
 
 `1-original` (before mobile-first), `2-before` (current `development`), `3-after` (this branch), for
-360 and 320 px, English and Burmese, dine-in and take-away. `-chosen` has a dish with a remark.
+360 and 320 px, English and Burmese, dine-in and take-away. `-chosen` has a dish with a remark and the
+open footer; `-shrunk` is after "Back to menu". `sold-out-…` shows an order refused in the footer.
 
 ## To release
 

@@ -41,22 +41,14 @@ for (const locale of ['en', 'my'] as const) {
             // The bottom bar must not cover the end of the menu
             await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
             const covered = await page.evaluate(() => {
-                const bar = Array.from(document.querySelectorAll('div, button')).find(
-                    (e) => /fixed|sticky/.test(getComputedStyle(e).position) && e.getBoundingClientRect().top > window.innerHeight / 2
-                )
+                const bar = document.getElementById('cart-footer')
                 const cards = document.querySelectorAll('section h3')
                 const last = cards[cards.length - 1].getBoundingClientRect()
                 return bar ? Math.max(0, last.bottom - bar.getBoundingClientRect().top) : 0
             })
             expect.soft(covered, 'px of the last dish under the cart bar').toBe(0)
 
-            const bar = page.locator('#cart-bar')
-            if (await bar.count()) {
-                await bar.click()
-                await expect(page.getByRole('dialog')).toBeVisible()
-                await page.waitForTimeout(400)
-                await expectCleanLayout(page, 'opened order')
-            }
+            await expectCleanLayout(page, 'order footer', 24)
             await page.getByRole('button', { name: /^(Place Order|အော်ဒါတင်မည်)$/ }).click()
             await page.waitForURL('**/order/confirmation/**')
             await expect(page.locator('h1')).toBeVisible()

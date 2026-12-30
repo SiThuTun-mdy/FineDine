@@ -154,6 +154,8 @@ export const refundPaymentSchema = z.object({
 // TABLE VALIDATORS
 // ============================================================================
 
+export const tableActiveSchema = z.object({ is_active: z.boolean() }).strict();
+
 export const tableSchema = z.object({
   table_number: z.number().int().positive('Table number must be positive'),
   name: z.string().optional(),

@@ -382,6 +382,10 @@ The manager can view:
 
 **Editing the menu:** on the Menu tab, select the pencil next to a category to rename it, or next to an item to change its name, description, price or category. A new price applies to orders placed from then on; earlier orders keep the price they were placed at.
 
+A table that has had orders cannot be deleted, so its sales history is kept. Use the power button to
+**switch it off** instead: guests cannot order at it and staff no longer see it. The same button
+switches it back on.
+
 ### 7.4 Staff Management
 
 | Action | How To |

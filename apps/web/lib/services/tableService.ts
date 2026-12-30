@@ -96,3 +96,22 @@ export async function deleteTable(
 
   return { success: true };
 }
+
+/** A switched-off table keeps its history but takes no more orders. */
+export async function setTableActive(
+  client: SupabaseClient,
+  tableId: string,
+  isActive: boolean
+): Promise<DeleteTableResult> {
+  const { data, error } = await client
+    .from('tables')
+    .update({ is_active: isActive })
+    .eq('id', tableId)
+    .select('id');
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  return data?.length ? { success: true } : { error: 'Table not found' };
+}

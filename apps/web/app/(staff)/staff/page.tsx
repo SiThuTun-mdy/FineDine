@@ -120,6 +120,8 @@ export default function StaffDashboard() {
         .from('tables')
         .select('*')
         .eq('restaurant_id', profile.restaurant_id)
+        // Switched-off tables are not in service
+        .eq('is_active', true)
         .order('table_number', { ascending: true })
         .throwOnError(),
       supabase

@@ -9,7 +9,7 @@ import type { Table } from '@restaurant-qr/shared'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Trash2, Loader2, X, Plus, Armchair } from 'lucide-react'
+import { Trash2, Loader2, X, Plus, Armchair, Power } from 'lucide-react'
 import { parseIntegerInput } from '@restaurant-qr/shared'
 import { useTranslations } from 'next-intl'
 import { useServerMessage } from '@/lib/useServerMessage'
@@ -30,6 +30,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
     const [successMessage, setSuccessMessage] = useState<string | null>(null)
     const [addingTable, setAddingTable] = useState(false)
     const [deletingTableId, setDeletingTableId] = useState<string | null>(null)
+    const [switchingId, setSwitchingId] = useState<string | null>(null)
     const [deleteModalOpen, setDeleteModalOpen] = useState(false)
     const [tableToDelete, setTableToDelete] = useState<Table | null>(null)
 
@@ -47,7 +48,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
             if (message.includes('unique constraint') || message.includes('duplicate key')) {
                 return tr('tableExists')
             }
-            if (message.includes('foreign key')) {
+            if (message.includes('foreign key') || message.includes('sales history')) {
                 return tr('tableHasData')
             }
 
@@ -131,6 +132,21 @@ export default function TableManagementTab({ restaurantId }: Props) {
         setDeletingTableId(null)
         setTableToDelete(null)
         showSuccess(tr('tableDeleted'))
+    }
+
+    const toggleActive = async (table: Table) => {
+        setSwitchingId(table.id)
+        setErrorMessage(null)
+
+        const res = await fetch(`/api/tables/${table.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_active: !table.is_active }),
+        })
+
+        if (!res.ok) setErrorMessage(await parseError(res))
+        else await reload()
+        setSwitchingId(null)
     }
 
     const getStatusStyle = (status: string) => {
@@ -258,6 +274,23 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                     key={table.id}
                                     className={`relative p-4 bg-white rounded-xl border border-gray-200 border-t-4 ${statusColor} hover:shadow-md transition-all group`}
                                 >
+                                    {(table.status === 'AVAILABLE' || !table.is_active) && (
+                                        <button
+                                            onClick={() => toggleActive(table)}
+                                            disabled={switchingId === table.id}
+                                            aria-pressed={!table.is_active}
+                                            aria-label={tr(table.is_active ? 'switchTableOff' : 'switchTableOn', {
+                                                number: format.number(table.table_number),
+                                            })}
+                                            className={`absolute top-1 left-1 z-10 flex h-11 w-11 items-center justify-center rounded-lg transition-all hover:bg-gray-100 ${table.is_active ? 'text-gray-400 hover:text-brand-blue' : 'text-brand-orange'}`}
+                                        >
+                                            {switchingId === table.id ? (
+                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                            ) : (
+                                                <Power className="h-3.5 w-3.5" />
+                                            )}
+                                        </button>
+                                    )}
                                     {table.status === 'AVAILABLE' && (
                                         <button
                                             onClick={() => openDeleteModal(table)}
@@ -271,7 +304,7 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                             )}
                                         </button>
                                     )}
-                                    <div className="text-center pt-1">
+                                    <div className={`text-center pt-7 ${table.is_active ? '' : 'opacity-60'}`}>
                                         <div className="flex items-center justify-center h-12 w-12 rounded-xl bg-gray-100 mx-auto mb-2">
                                             <span className="text-xl font-bold text-gray-900">{format.number(table.table_number)}</span>
                                         </div>
@@ -285,9 +318,9 @@ export default function TableManagementTab({ restaurantId }: Props) {
                                             {tr('seats', { count: format.number(table.capacity) })}
                                         </div>
                                         <span
-                                            className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${getStatusStyle(table.status)}`}
+                                            className={`inline-block text-xs px-3 py-1 rounded-full font-medium ${getStatusStyle(table.is_active ? table.status : '')}`}
                                         >
-                                            {table.status.replace('_', ' ')}
+                                            {table.is_active ? table.status.replace('_', ' ') : tr('tableOff')}
                                         </span>
                                     </div>
                                 </div>

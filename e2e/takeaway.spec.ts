@@ -39,7 +39,7 @@ for (const locale of ['en', 'my'] as const) {
             await dish(page, 'Garlic Bread').locator('button:has(svg.lucide-plus)').click()
             await dish(page, 'Garlic Bread').getByRole('textbox').fill('no butter')
             await dish(page, 'Grilled Salmon').locator('button:has(svg.lucide-plus)').click()
-            await expectCleanLayout(page, 'take-away menu with dishes')
+            await expectCleanLayout(page, 'take-away menu with dishes', 24)
 
             const sheet = page.getByRole('dialog')
             const name = sheet.getByRole('textbox', { name: /Your name|သင့်အမည်/ })

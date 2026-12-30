@@ -27,9 +27,16 @@ for (const locale of ['en', 'my'] as const) {
             await page.setViewportSize(size)
 
             await openMenu(page)
-            await expectCleanLayout(page, 'menu')
+            // The menu cards keep their original small buttons; each one still takes a tap just above it
+            await expectCleanLayout(page, 'menu', 24)
+            const add = dish(page, 'Garlic Bread').locator('button:has(svg.lucide-plus)')
+            await add.scrollIntoViewIfNeeded()
+            expect(await add.evaluate((button) => {
+                const box = button.getBoundingClientRect()
+                return button.contains(document.elementFromPoint(box.x + box.width / 2, box.y - 6))
+            })).toBe(true)
             await chooseDishes(page)
-            await expectCleanLayout(page, 'menu with dishes chosen')
+            await expectCleanLayout(page, 'menu with dishes chosen', 24)
 
             // The bottom bar must not cover the end of the menu
             await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))

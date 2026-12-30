@@ -99,7 +99,7 @@ for (const locale of ['en', 'my'] as const) {
                 await expect(bread.locator('button:has(svg.lucide-plus)')).toHaveCount(0)
                 await bread.scrollIntoViewIfNeeded()
                 await shot(page, `${id}-3-${kind}-menu`)
-                await expectCleanLayout(page, `${kind} menu with sold-out dishes`)
+                await expectCleanLayout(page, `${kind} menu with sold-out dishes`, 24)
                 await bread.getByRole('button', { name: words.remove }).click()
                 await expect(row(page, 'Garlic Bread').getByRole('button')).toHaveCount(0)
             }

@@ -176,7 +176,7 @@ style: |
   .trole-desc { font-size: 0.5rem; color: #e2e8f0; line-height: 1.25; }
 ---
 
-# <img src="../apps/web/public/icon.png" width="64" style="display:block; margin:0 auto 0.4rem" /> **Fine Dine**
+# <img src="../apps/web/app/icon.svg" width="64" style="display:block; margin:0 auto 0.4rem" /> **Fine Dine**
 
 <span class="subtitle">Restaurant QR Order System — dine-in only</span>
 

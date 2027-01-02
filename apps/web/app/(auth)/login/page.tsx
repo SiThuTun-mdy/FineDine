@@ -67,11 +67,11 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-4">
             <Image
-              src="/logo.png"
+              src="/logo.svg"
               alt={tr('logoLabel')}
-              width={150}
-              height={150}
-              className="drop-shadow-[0_4px_24px_rgba(5,35,79,0.15)]"
+              width={553}
+              height={96}
+              className="h-auto w-60"
               priority
             />
           </div>

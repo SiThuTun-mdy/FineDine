@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="apps/web/public/logo.png" alt="Fine Dine" width="400">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/logo-dark.svg">
+    <img src="apps/web/public/logo.svg" alt="Fine Dine" width="400">
+  </picture>
 </div>
 
 <h1 align="center">Fine Dine — Restaurant QR Order System</h1>

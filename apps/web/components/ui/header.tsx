@@ -96,11 +96,11 @@ export default function Header() {
         {/* Left: Logo */}
         <div className="flex items-center gap-3">
           <Image
-            src="/logo.png"
+            src="/logo.svg"
             alt="Fine Dine"
-            width={120}
-            height={40}
-            className="h-10 w-auto"
+            width={553}
+            height={96}
+            className="h-5 w-auto sm:h-7"
             priority
           />
         </div>

@@ -458,11 +458,11 @@ export default function AcceptInvitePage() {
                     </div>
                     <div className="text-center mb-6">
                         <Image
-                            src="/logo.png"
+                            src="/logo.svg"
                             alt="Fine Dine"
-                            width={120}
-                            height={40}
-                            className="mx-auto mb-2 h-10 w-auto"
+                            width={553}
+                            height={96}
+                            className="mx-auto mb-4 h-auto w-60"
                             priority
                         />
                         <h1 className="text-2xl font-bold text-gray-900">{tr('welcome')}</h1>
